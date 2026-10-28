@@ -51,8 +51,8 @@ export default async function TopicPage({
     is_public: isPublic,
     page_classification: pageClassification,
     accreditation_badge: accreditationBadge,
-    page_theme: pageTheme,
-    page_sub_theme: pageSubTheme,
+    theme_name: pageTheme,
+    sub_theme_name: pageSubTheme,
   } = await getPageBySlug<PageType.Topic>(slug, { type: PageType.Topic })
 
   let extractedGlobalFilterContent = {} as ExtractedFilters
