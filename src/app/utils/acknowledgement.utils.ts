@@ -31,12 +31,14 @@ export function setAcknowledgementMarker() {
   }
 
   window.localStorage.setItem(ACKNOWLEDGEMENT_STORAGE_KEY, JSON.stringify(marker))
+  document.cookie = `${ACKNOWLEDGEMENT_STORAGE_KEY}=true; path=/; secure; samesite=lax; max-age=31536000`
 }
 
 export function clearAcknowledgementMarker() {
   if (typeof window === 'undefined') return
 
   window.localStorage.removeItem(ACKNOWLEDGEMENT_STORAGE_KEY)
+  document.cookie = `${ACKNOWLEDGEMENT_STORAGE_KEY}=; path=/; secure; samesite=lax; max-age=0`
 }
 
 export function isSafeInternalPath(path: string | null | undefined): path is string {

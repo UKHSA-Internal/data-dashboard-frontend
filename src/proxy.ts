@@ -284,6 +284,60 @@ export async function processDefaultRoutes(request: NextRequest, response: NextR
   return { response: response, action: 'continue' }
 }
 
+import { getToken } from 'next-auth/jwt'
+
+import {
+  ACKNOWLEDGEMENT_PATH,
+  getAcknowlegementRedirectPath,
+  PRIVATE_HOME_PATH,
+  START_PATH,
+} from '@/app/utils/acknowledgement.utils'
+
+const ACKNOWLEDGEMENT_COOKIE = 'ukhsa_acknowledgement_accepted'
+const BYPASS_PATHS = ['/api/health', '/robots.txt']
+const PUBLIC_AUTH_PATHS = ['/start', '/auth/signin', '/auth/signout', '/auth/error', '/authentication-error']
+
+const matchesPath = (pathname: string, paths: string[]) =>
+  paths.some((path) => pathname === path || pathname.startsWith(`${path}/`))
+
+function redirectTo(request: NextRequest, path: string, clearCookie = false): StepResult {
+  const redirect = NextResponse.redirect(new URL(path, request.url))
+  if (clearCookie) redirect.cookies.delete(ACKNOWLEDGEMENT_COOKIE)
+  return { action: 'done', response: redirect }
+}
+
+export async function processAcknowledgement(request: NextRequest, response: NextResponse): Promise<StepResult> {
+  if (process.env.AUTH_ENABLED !== 'true') return { action: 'continue', response }
+
+  const { pathname, search } = request.nextUrl
+  if (BYPASS_PATHS.some((path) => pathname.startsWith(path))) return { action: 'continue', response }
+
+  const isAuthenticated = !!(await getToken({ req: request, secret: process.env.AUTH_SECRET }))
+  const hasAccepted = request.cookies.get(ACKNOWLEDGEMENT_COOKIE)?.value === 'true'
+  const isAcknowledgementPath = pathname === ACKNOWLEDGEMENT_PATH
+
+  if (!isAuthenticated) {
+    if (isAcknowledgementPath) return redirectTo(request, START_PATH, true)
+    if (hasAccepted) response.cookies.delete(ACKNOWLEDGEMENT_COOKIE)
+    return { action: 'continue', response }
+  }
+
+  if (isAcknowledgementPath) {
+    return hasAccepted ? redirectTo(request, PRIVATE_HOME_PATH) : { action: 'continue', response }
+  }
+
+  if (matchesPath(pathname, PUBLIC_AUTH_PATHS)) {
+    if (pathname === START_PATH) {
+      return redirectTo(request, hasAccepted ? PRIVATE_HOME_PATH : ACKNOWLEDGEMENT_PATH)
+    }
+    return { action: 'continue', response }
+  }
+
+  if (!hasAccepted) return redirectTo(request, getAcknowlegementRedirectPath(`${pathname}${search}`))
+
+  return { action: 'continue', response }
+}
+
 export const proxy: NextProxy = async (request: NextRequest) => {
   connection()
 
@@ -292,6 +346,7 @@ export const proxy: NextProxy = async (request: NextRequest) => {
   const steps: Step[] = [
     processDefaultRoutes,
     processAuth,
+    processAcknowledgement,
     processAccessOurData,
     processPreviewRoute,
     processNoCacheRoute,
