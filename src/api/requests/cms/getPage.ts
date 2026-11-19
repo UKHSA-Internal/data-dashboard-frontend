@@ -81,8 +81,6 @@ const WithTopicData = SharedPageData.extend({
   // topic pages can be public or non-public
   is_public: z.boolean(),
   page_classification: DataClassification.or(fallback(undefined)).optional(),
-  selected_theme: Theme.or(fallback(undefined)).optional(),
-  selected_sub_theme: SubTheme.or(fallback(undefined)).optional(),
   meta: Meta.extend({
     type: z.literal('topic.TopicPage'),
   }),
@@ -91,6 +89,8 @@ const WithTopicData = SharedPageData.extend({
   related_links: RelatedLinks,
   related_links_layout: RelatedLinksLayout.or(fallback<RelatedLinksLayout>('Sidebar')),
   accreditation_badge: z.string().nullable().optional(),
+  selected_themes: z.array(Theme).or(fallback([])).optional(),
+  selected_sub_themes: z.array(SubTheme).or(fallback([])).optional(),
 })
 
 const WithTopicsListData = SharedPageData.extend({
