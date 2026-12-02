@@ -83,10 +83,10 @@ export const influenzaPageMock: PageResponse<PageType.Topic> = {
                   type: 'chart_card',
                   value: {
                     title: 'Line chart comparing Influenza hospital admission rates by age',
-                    about: 'Sample about text',
+                    about: 'Alt about text',
                     body: 'Age breakdown of people admitted to hospital, shown as the rate per 100,000 people.',
                     tag_manager_event_id: '',
-                    date_prefix: 'Up to',
+                    date_prefix: 'Alt date prefix',
                     x_axis: null,
                     y_axis: null,
                     chart: [
@@ -514,7 +514,7 @@ export const influenzaPageMock: PageResponse<PageType.Topic> = {
                     body: 'Weekly admissions rates of patients admitted to hospital with Influenza as a weekly time series, shown as the rate per 100,000 people.',
                     tag_manager_event_id: '',
                     date_prefix: 'Up to',
-                    about: 'Sample about text',
+                    about: '',
                     x_axis: null,
                     y_axis: null,
                     chart: [
