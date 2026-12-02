@@ -2,16 +2,16 @@
 // @ts-nocheck
 
 import React from 'react'
-import { useWindowScroll } from 'react-use'
+import { useIntersectionObserver } from 'usehooks-ts'
 
 import { useTranslation } from '@/app/i18n/client'
 import { fireEvent, render, screen } from '@/config/test-utils'
 
 import StaticFilter from './StaticFilter'
 
-// Mock the react-use hook
-jest.mock('react-use', () => ({
-  useWindowScroll: jest.fn(),
+// Mock the intersection observer hook
+jest.mock('usehooks-ts', () => ({
+  useIntersectionObserver: jest.fn(),
 }))
 
 // Mock the translation hook
@@ -19,12 +19,24 @@ jest.mock('@/app/i18n/client', () => ({
   useTranslation: jest.fn(),
 }))
 
-const mockUseWindowScroll = useWindowScroll as jest.MockedFunction<typeof useWindowScroll>
+const mockUseIntersectionObserver = useIntersectionObserver as jest.Mock
 const mockUseTranslation = useTranslation as jest.MockedFunction<typeof useTranslation>
 
 describe('StaticFilter', () => {
   const mockTFunction = jest.fn() as any
   mockTFunction.$TFunctionBrand = undefined
+
+  // Simulate the filter's visibility and position within the viewport.
+  // A negative bottom value indicates that the filter is above the viewport.
+  const mockFilterPosition = (isIntersecting: boolean, bottom: number) => {
+    mockUseIntersectionObserver.mockReturnValue({
+      ref: jest.fn(),
+      entry: {
+        isIntersecting,
+        boundingClientRect: { bottom },
+      },
+    })
+  }
 
   beforeEach(() => {
     jest.clearAllMocks()
@@ -36,17 +48,13 @@ describe('StaticFilter', () => {
       ready: true,
     })
 
-    // Set up default scroll position
-    mockUseWindowScroll.mockReturnValue({
-      x: 0,
-      y: 0,
-    })
+    // Default to having scrolled past the filter so the anchor is visible
+    mockFilterPosition(false, -100)
 
     // Set up default translations
     mockTFunction.mockImplementation((key: string) => {
       const translations: Record<string, string> = {
-        'globalFilter.hideFilters': 'Hide Filters',
-        'globalFilter.showFilters': 'Show Filters',
+        'globalFilter.backToFilter': 'Back to filter',
       }
       return translations[key] || key
     })
@@ -59,7 +67,7 @@ describe('StaticFilter', () => {
       const link = screen.getByRole('link')
       expect(link).toBeInTheDocument()
       expect(link).toHaveAttribute('href', '#filter')
-      expect(link).toHaveTextContent('Hide Filters')
+      expect(link).toHaveTextContent('Back to filter')
     })
 
     test('should render with custom href', () => {
@@ -77,7 +85,9 @@ describe('StaticFilter', () => {
       expect(link).toHaveClass('custom-class')
     })
 
-    test('should render children when visible', () => {
+    // Verify that the filter content is no longer hidden when
+    // the Back to filter anchor is displayed
+    test('should always render filter children', () => {
       render(
         <StaticFilter>
           <div data-testid="filter-content">Filter Content</div>
@@ -88,104 +98,121 @@ describe('StaticFilter', () => {
       expect(screen.getByTestId('filter-content')).toBeVisible()
     })
 
-    test('should hide children when not visible', () => {
-      render(
-        <StaticFilter>
-          <div data-testid="filter-content">Filter Content</div>
-        </StaticFilter>
-      )
+    // Verify that the filter is no longer sticky and has an
+    // ID for the Back to filter anchor to navigate to
+    test('should render a static filter with an anchor destination', () => {
+      render(<StaticFilter />)
 
-      // Click to hide filters
-      const link = screen.getByRole('link')
-      fireEvent.click(link)
+      const filter = screen.getByTestId('ukhsa-static-filter')
 
-      const contentContainer = screen.getByTestId('filter-content').parentElement
-      expect(contentContainer).toHaveClass('h-0', 'm-0', 'overflow-hidden', 'govuk-!-padding-0')
+      expect(filter).toHaveAttribute('id', 'filter')
+      expect(filter).not.toHaveClass('sticky')
     })
   })
 
-  describe('visibility toggle', () => {
-    test('should start with filters visible and "Hide Filters" text', () => {
-      render(
-        <StaticFilter>
-          <div data-testid="filter-content">Filter Content</div>
-        </StaticFilter>
-      )
+  describe('anchor visibility', () => {
+    // Prevent the anchor from appearing before the intersection
+    // observer has determined the filter's position
+    test('should hide the anchor before the filter position is known', () => {
+      mockUseIntersectionObserver.mockReturnValue({
+        ref: jest.fn(),
+        entry: undefined,
+      })
 
-      const link = screen.getByRole('link')
-      expect(link).toHaveTextContent('Hide Filters')
-      expect(screen.getByTestId('filter-content')).toBeVisible()
+      render(<StaticFilter />)
+
+      expect(screen.queryByRole('link')).not.toBeInTheDocument()
     })
 
-    test('should toggle to hidden when clicked', () => {
-      render(
-        <StaticFilter>
-          <div data-testid="filter-content">Filter Content</div>
-        </StaticFilter>
-      )
+    // Verify that the anchor is hidden while the filter is on screen
+    test('should hide the anchor when the filter is visible', () => {
+      mockFilterPosition(true, 200)
 
-      const link = screen.getByRole('link')
+      render(<StaticFilter />)
 
-      // Click to hide
-      fireEvent.click(link)
-
-      expect(link).toHaveTextContent('Show Filters')
-      const contentContainer = screen.getByTestId('filter-content').parentElement
-      expect(contentContainer).toHaveClass('h-0', 'm-0', 'overflow-hidden', 'govuk-!-padding-0')
+      expect(screen.queryByRole('link')).not.toBeInTheDocument()
     })
 
-    test('should toggle back to visible when clicked again', () => {
-      render(
-        <StaticFilter>
-          <div data-testid="filter-content">Filter Content</div>
-        </StaticFilter>
-      )
+    // Verify that the anchor does not appear before the user
+    // has reached the filter
+    test('should hide the anchor when the filter is below the viewport', () => {
+      mockFilterPosition(false, 1500)
 
-      const link = screen.getByRole('link')
+      render(<StaticFilter />)
 
-      // Click to hide
-      fireEvent.click(link)
-      expect(link).toHaveTextContent('Show Filters')
-
-      // Click to show
-      fireEvent.click(link)
-      expect(link).toHaveTextContent('Hide Filters')
-
-      const contentContainer = screen.getByTestId('filter-content').parentElement
-      expect(contentContainer).not.toHaveClass('h-0', 'm-0', 'overflow-hidden', 'govuk-!-padding-0')
+      expect(screen.queryByRole('link')).not.toBeInTheDocument()
     })
 
-    test('should toggle multiple times correctly', () => {
-      render(
-        <StaticFilter>
-          <div data-testid="filter-content">Filter Content</div>
-        </StaticFilter>
-      )
+    // Simulate scrolling past the filter and verify that
+    // the Back to filter anchor becomes visible
+    test('should show the anchor when scrolled past the filter', () => {
+      mockFilterPosition(false, -100)
 
-      const link = screen.getByRole('link')
+      render(<StaticFilter />)
 
-      // Multiple toggles
-      for (let i = 0; i < 5; i++) {
-        const expectedText = i % 2 === 0 ? 'Show Filters' : 'Hide Filters'
-        fireEvent.click(link)
-        expect(link).toHaveTextContent(expectedText)
-      }
+      expect(screen.getByRole('link', { name: 'Back to filter' })).toBeVisible()
+    })
+
+    test('should hide the anchor when scrolling back to the filter', () => {
+      const { rerender } = render(<StaticFilter />)
+
+      // Verify that the anchor is initially visible
+      expect(screen.getByRole('link')).toBeVisible()
+
+      // Simulate scrolling back to the filter
+      mockFilterPosition(true, 200)
+      rerender(<StaticFilter />)
+
+      // Verify that the anchor disappears
+      expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    })
+
+    test('should show the anchor again when scrolling past the filter', () => {
+      // Start with the filter visible
+      mockFilterPosition(true, 200)
+
+      const { rerender } = render(<StaticFilter />)
+
+      expect(screen.queryByRole('link')).not.toBeInTheDocument()
+
+      // Simulate scrolling past the filter again
+      mockFilterPosition(false, -100)
+      rerender(<StaticFilter />)
+
+      // Verify that the anchor reappears
+      expect(screen.getByRole('link')).toBeVisible()
+    })
+  })
+
+  describe('anchor navigation', () => {
+    test('should smoothly scroll back to the filter when clicked', () => {
+      render(<StaticFilter />)
+
+      // Mock scrollIntoView as scrolling is not supported by JSDOM
+      const filter = screen.getByTestId('ukhsa-static-filter')
+      filter.scrollIntoView = jest.fn()
+
+      // Select the Back to filter anchor
+      fireEvent.click(screen.getByRole('link'))
+
+      // Verify that smooth scrolling is requested
+      expect(filter.scrollIntoView).toHaveBeenCalledWith({
+        behavior: 'smooth',
+      })
     })
   })
 
   describe('CSS classes', () => {
+    // Verify that the anchor retains its existing appearance
+    // and focus styling
     test('should apply base CSS classes', () => {
       render(<StaticFilter />)
 
       const link = screen.getByRole('link')
+
       expect(link).toHaveClass(
         'govuk-link--no-visited-state',
-        'govuk-!-padding-1',
-        'govuk-!-padding-right-2',
-        'govuk-!-padding-left-2',
-        'sticky',
-        'bottom-3',
-        'float-right',
+        'relative',
         'inline-flex',
         'items-center',
         'bg-black',
@@ -209,35 +236,32 @@ describe('StaticFilter', () => {
       expect(document.activeElement).toBe(link)
     })
 
-    test('should have proper ARIA attributes', () => {
+    // Verify that the anchor uses a native HTML link
+    // with a clear accessible label and destination
+    test('should render a native anchor with an accessible label', () => {
       render(<StaticFilter />)
 
-      const link = screen.getByRole('link')
+      const link = screen.getByRole('link', { name: 'Back to filter' })
+
       expect(link.tagName).toBe('A')
-      expect(link).toHaveAttribute('href')
+      expect(link).toHaveAttribute('href', '#filter')
     })
   })
 
   describe('translation integration', () => {
-    test('should call translation function with correct keys', () => {
+    // Verify that the new Back to filter translation key is used
+    test('should call translation function with correct key', () => {
       render(<StaticFilter />)
 
-      expect(mockTFunction).toHaveBeenCalledWith('globalFilter.hideFilters')
-
-      // Click to toggle
-      const link = screen.getByRole('link')
-      fireEvent.click(link)
-
-      expect(mockTFunction).toHaveBeenCalledWith('globalFilter.showFilters')
+      expect(mockTFunction).toHaveBeenCalledWith('globalFilter.backToFilter')
     })
 
     test('should handle missing translations gracefully', () => {
-      mockTFunction.mockImplementation((key: string) => key) // Return key as fallback
+      mockTFunction.mockImplementation((key: string) => key)
 
       render(<StaticFilter />)
 
-      const link = screen.getByRole('link')
-      expect(link).toHaveTextContent('globalFilter.hideFilters')
+      expect(screen.getByRole('link')).toHaveTextContent('globalFilter.backToFilter')
     })
   })
 })
