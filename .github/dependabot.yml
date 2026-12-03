@@ -5,7 +5,26 @@ updates:
     commit-message:
       prefix: "build"
     schedule:
-      interval: "weekly"
+      interval: "cron"
+      cronjob: "0 9 1,15 * *"
+      timezone: "Europe/London"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+    groups:
+      production:
+        applies-to: version-updates
+        dependency-type: "production"
+        update-types:
+          - "patch"
+          - "minor"
+      development-tooling:
+        applies-to: version-updates
+        dependency-type: "development"
+        update-types:
+          - "patch"
+          - "minor"
+
     cooldown:
       default-days: 5
 

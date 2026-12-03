@@ -3,12 +3,24 @@ import { z } from 'zod'
 
 import { ChartFigure } from '@/api/models/Chart'
 import { Chart, SingleCategoryChartCardValue } from '@/api/models/cms/Page'
-import { getFilteredChartResponseData, getTimespanFromChartData, isTimeseriesChartData } from '@/app/utils/chart.utils'
+import { FigureConfig } from '@/api/requests/charts/getCharts'
+import {
+  getFilteredChartResponseData,
+  getTimespanFromChartData,
+  isTimeseriesChartData,
+  withGeographyOverride,
+} from '@/app/utils/chart.utils'
 import { act, render, screen, waitFor } from '@/config/test-utils'
 
 import ChartWithFilter from './ChartWithFilter'
 
 jest.mock('@/app/utils/chart.utils')
+
+const defaultUrl = new URL('http://localhost')
+jest.mock('next/navigation', () => ({
+  ...jest.requireActual('next/navigation'),
+  useSearchParams: jest.fn(() => defaultUrl.searchParams),
+}))
 
 let setFilterRef: ((value: string) => void) | null = null
 let initialFilterRef = 'all'
@@ -54,8 +66,20 @@ const { setTimeseriesFilterForTests, setTimeseriesInitialFilterForTests } =
 
 jest.mock('./ChartInteractive', () => ({
   __esModule: true,
-  default: ({ figure, staticChart: _staticChart }: { figure: ChartFigure; staticChart?: React.ReactElement }) => (
-    <div data-testid="chart-interactive">
+  default: ({
+    figure,
+    figureConfig,
+    staticChart: _staticChart,
+  }: {
+    figure: ChartFigure
+    figureConfig: FigureConfig
+    staticChart?: React.ReactElement
+  }) => (
+    <div
+      data-testid="chart-interactive"
+      data-figure={JSON.stringify(figure)}
+      data-figure-config={JSON.stringify(figureConfig)}
+    >
       Chart Interactive - {JSON.stringify(figure.data?.length || 0)} data points
     </div>
   ),
@@ -94,11 +118,18 @@ const mockGetFilteredChartResponseData = getFilteredChartResponseData as jest.Mo
   typeof getFilteredChartResponseData
 >
 const mockIsTimeseriesChartData = isTimeseriesChartData as jest.MockedFunction<typeof isTimeseriesChartData>
+const mockWithGeographyOverride = withGeographyOverride as jest.MockedFunction<typeof withGeographyOverride>
 
 describe('ChartWithFilter', () => {
   const mockFigure: ChartFigure = {
     data: [{ x: [1, 2, 3], y: [1, 2, 3] }],
     layout: { title: 'Test Chart' },
+  }
+
+  const mockFigureConfig: FigureConfig = {
+    full: { data: [{}], layout: { nticks: 13 } },
+    compact: { data: [{}], layout: { nticks: 5 } },
+    compact_rotated: { data: [{}], layout: { nticks: 5 } },
   }
 
   const mockChart: Chart = [
@@ -136,6 +167,7 @@ describe('ChartWithFilter', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
+    defaultUrl.search = ''
     console.log = jest.fn()
     console.error = jest.fn()
     setTimeseriesInitialFilterForTests('all')
@@ -143,6 +175,7 @@ describe('ChartWithFilter', () => {
     // Default mocks
     mockIsTimeseriesChartData.mockReturnValue(true)
     mockGetTimespanFromChartData.mockReturnValue({ years: 1, months: 0 })
+    mockWithGeographyOverride.mockImplementation((data) => data)
     mockGetFilteredChartResponseData.mockResolvedValue({
       success: true,
       data: {
@@ -157,7 +190,13 @@ describe('ChartWithFilter', () => {
   describe('Initial Render', () => {
     it('renders with initial figure and does not fetch on first render', async () => {
       render(
-        <ChartWithFilter figure={mockFigure} title="Test Chart" chartData={mockChartData} lastUpdated="2025-05-21" />
+        <ChartWithFilter
+          figure={mockFigure}
+          title="Test Chart"
+          chartData={mockChartData}
+          lastUpdated="2025-05-21"
+          chartHeight={260}
+        />
       )
 
       expect(screen.getByTestId('chart-select')).toBeInTheDocument()
@@ -165,6 +204,24 @@ describe('ChartWithFilter', () => {
       expect(screen.getByTestId('chart-interactive')).toBeInTheDocument()
 
       expect(mockGetFilteredChartResponseData).not.toHaveBeenCalled()
+    })
+
+    it('passes the initial figure config to the interactive chart', () => {
+      render(
+        <ChartWithFilter
+          figure={mockFigure}
+          figureConfig={mockFigureConfig}
+          title="Test Chart"
+          chartData={mockChartData}
+          lastUpdated="2025-05-21"
+          chartHeight={260}
+        />
+      )
+
+      expect(screen.getByTestId('chart-interactive')).toHaveAttribute(
+        'data-figure-config',
+        JSON.stringify(mockFigureConfig)
+      )
     })
 
     it('renders ChartNoScript with kebabCase title', () => {
@@ -175,6 +232,7 @@ describe('ChartWithFilter', () => {
           chartData={mockChartData}
           lastUpdated="2025-05-21"
           isPublic={false}
+          chartHeight={260}
         />
       )
 
@@ -183,7 +241,13 @@ describe('ChartWithFilter', () => {
 
     it('does not fetch on first render when isPublic is undefined', async () => {
       render(
-        <ChartWithFilter figure={mockFigure} title="Test Chart" chartData={mockChartData} lastUpdated="2025-05-21" />
+        <ChartWithFilter
+          figure={mockFigure}
+          title="Test Chart"
+          chartData={mockChartData}
+          lastUpdated="2025-05-21"
+          chartHeight={260}
+        />
       )
 
       await act(async () => {
@@ -203,6 +267,7 @@ describe('ChartWithFilter', () => {
           chartData={mockChartData}
           lastUpdated="2025-05-21"
           isPublic={false}
+          chartHeight={260}
         />
       )
 
@@ -229,6 +294,7 @@ describe('ChartWithFilter', () => {
           chartData={mockChartData}
           lastUpdated="2025-05-21"
           isPublic={true}
+          chartHeight={260}
         />
       )
 
@@ -249,7 +315,13 @@ describe('ChartWithFilter', () => {
 
     it('passes isPublic=undefined to getCharts, treated as public (no auth)', async () => {
       render(
-        <ChartWithFilter figure={mockFigure} title="Test Chart" chartData={mockChartData} lastUpdated="2025-05-21" />
+        <ChartWithFilter
+          figure={mockFigure}
+          title="Test Chart"
+          chartData={mockChartData}
+          lastUpdated="2025-05-21"
+          chartHeight={260}
+        />
       )
 
       await act(async () => {
@@ -270,7 +342,13 @@ describe('ChartWithFilter', () => {
   describe('Filter Change Handling', () => {
     it('skips fetch when filter changes to the same value', async () => {
       render(
-        <ChartWithFilter figure={mockFigure} title="Test Chart" chartData={mockChartData} lastUpdated="2025-05-21" />
+        <ChartWithFilter
+          figure={mockFigure}
+          title="Test Chart"
+          chartData={mockChartData}
+          lastUpdated="2025-05-21"
+          chartHeight={260}
+        />
       )
 
       await act(async () => {
@@ -298,6 +376,7 @@ describe('ChartWithFilter', () => {
           chartData={mockChartData}
           lastUpdated="2025-05-21"
           isPublic={false}
+          chartHeight={260}
         />
       )
 
@@ -318,7 +397,13 @@ describe('ChartWithFilter', () => {
 
     it('fetches filtered chart when filter changes between different filters', async () => {
       render(
-        <ChartWithFilter figure={mockFigure} title="Test Chart" chartData={mockChartData} lastUpdated="2025-05-21" />
+        <ChartWithFilter
+          figure={mockFigure}
+          title="Test Chart"
+          chartData={mockChartData}
+          lastUpdated="2025-05-21"
+          chartHeight={260}
+        />
       )
 
       await act(async () => {
@@ -349,7 +434,13 @@ describe('ChartWithFilter', () => {
 
     it('does not fetch when filter is "all" on initial mount', async () => {
       render(
-        <ChartWithFilter figure={mockFigure} title="Test Chart" chartData={mockChartData} lastUpdated="2025-05-21" />
+        <ChartWithFilter
+          figure={mockFigure}
+          title="Test Chart"
+          chartData={mockChartData}
+          lastUpdated="2025-05-21"
+          chartHeight={260}
+        />
       )
 
       // Wait a bit to ensure no fetch happens
@@ -364,7 +455,13 @@ describe('ChartWithFilter', () => {
       setTimeseriesInitialFilterForTests('6-months')
 
       render(
-        <ChartWithFilter figure={mockFigure} title="Test Chart" chartData={mockChartData} lastUpdated="2025-05-21" />
+        <ChartWithFilter
+          figure={mockFigure}
+          title="Test Chart"
+          chartData={mockChartData}
+          lastUpdated="2025-05-21"
+          chartHeight={260}
+        />
       )
 
       // No fetch until filter actually changes
@@ -380,6 +477,79 @@ describe('ChartWithFilter', () => {
           true,
           undefined
         )
+      })
+    })
+
+    it('fetches when area selector params change', async () => {
+      const { rerender } = render(
+        <ChartWithFilter
+          figure={mockFigure}
+          title="Test Chart"
+          chartData={mockChartData}
+          lastUpdated="2025-05-21"
+          chartHeight={260}
+        />
+      )
+
+      // Wait a bit to ensure no fetch happens
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 100))
+      })
+
+      expect(mockGetFilteredChartResponseData).not.toHaveBeenCalled()
+
+      await act(async () => {
+        defaultUrl.search = '?areaType=AREA_TYPE&areaName=AREA_NAME'
+        rerender(
+          <ChartWithFilter
+            figure={mockFigure}
+            title="Test Chart"
+            chartData={mockChartData}
+            lastUpdated="2025-05-21"
+            chartHeight={260}
+          />
+        )
+      })
+
+      await waitFor(() => {
+        expect(mockGetFilteredChartResponseData).toHaveBeenCalled()
+        expect(mockWithGeographyOverride).toHaveBeenCalledWith(mockChartData, 'AREA_TYPE', 'AREA_NAME')
+      })
+    })
+
+    it('does not fetch when other params change', async () => {
+      const { rerender } = render(
+        <ChartWithFilter
+          figure={mockFigure}
+          title="Test Chart"
+          chartData={mockChartData}
+          lastUpdated="2025-05-21"
+          chartHeight={260}
+        />
+      )
+
+      // Wait a bit to ensure no fetch happens
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 100))
+      })
+
+      expect(mockGetFilteredChartResponseData).not.toHaveBeenCalled()
+
+      await act(async () => {
+        defaultUrl.search = '?another=beans'
+        rerender(
+          <ChartWithFilter
+            figure={mockFigure}
+            title="Test Chart"
+            chartData={mockChartData}
+            lastUpdated="2025-05-21"
+            chartHeight={260}
+          />
+        )
+      })
+
+      await waitFor(() => {
+        expect(mockGetFilteredChartResponseData).not.toHaveBeenCalled()
       })
     })
   })
@@ -405,7 +575,13 @@ describe('ChartWithFilter', () => {
       )
 
       render(
-        <ChartWithFilter figure={mockFigure} title="Test Chart" chartData={mockChartData} lastUpdated="2025-05-21" />
+        <ChartWithFilter
+          figure={mockFigure}
+          title="Test Chart"
+          chartData={mockChartData}
+          lastUpdated="2025-05-21"
+          chartHeight={260}
+        />
       )
 
       // Wait a bit then change filter
@@ -447,7 +623,13 @@ describe('ChartWithFilter', () => {
       mockGetFilteredChartResponseData.mockResolvedValueOnce(null)
 
       render(
-        <ChartWithFilter figure={mockFigure} title="Test Chart" chartData={mockChartData} lastUpdated="2025-05-21" />
+        <ChartWithFilter
+          figure={mockFigure}
+          title="Test Chart"
+          chartData={mockChartData}
+          lastUpdated="2025-05-21"
+          chartHeight={260}
+        />
       )
 
       await act(async () => {
@@ -469,7 +651,13 @@ describe('ChartWithFilter', () => {
       })
 
       render(
-        <ChartWithFilter figure={mockFigure} title="Test Chart" chartData={mockChartData} lastUpdated="2025-05-21" />
+        <ChartWithFilter
+          figure={mockFigure}
+          title="Test Chart"
+          chartData={mockChartData}
+          lastUpdated="2025-05-21"
+          chartHeight={260}
+        />
       )
 
       await act(async () => {
@@ -489,7 +677,13 @@ describe('ChartWithFilter', () => {
       mockGetFilteredChartResponseData.mockRejectedValueOnce(new Error('Network error'))
 
       render(
-        <ChartWithFilter figure={mockFigure} title="Test Chart" chartData={mockChartData} lastUpdated="2025-05-21" />
+        <ChartWithFilter
+          figure={mockFigure}
+          title="Test Chart"
+          chartData={mockChartData}
+          lastUpdated="2025-05-21"
+          chartHeight={260}
+        />
       )
 
       await act(async () => {
@@ -507,7 +701,59 @@ describe('ChartWithFilter', () => {
   })
 
   describe('Successful Fetch', () => {
-    it('updates figure when fetch succeeds', async () => {
+    it('updates figure and figure config when fetch succeeds', async () => {
+      const newFigure: ChartFigure = {
+        data: [{ x: [4, 5, 6], y: [4, 5, 6] }],
+        layout: { title: 'Updated Chart' },
+      }
+
+      const newFigureConfig: FigureConfig = {
+        full: { data: [{}], layout: { nticks: 13 } },
+        compact: { data: [{}], layout: { nticks: 5 } },
+        compact_rotated: { data: [{}], layout: { nticks: 5 } },
+      }
+
+      mockGetFilteredChartResponseData.mockResolvedValueOnce({
+        success: true,
+        data: {
+          chart: 'mock-chart-svg',
+          alt_text: 'Test chart',
+          last_updated: '2024-01-01T00:00:00Z',
+          figure: newFigure,
+          figure_config: newFigureConfig,
+        },
+      })
+
+      render(
+        <ChartWithFilter
+          figure={mockFigure}
+          figureConfig={mockFigureConfig}
+          title="Test Chart"
+          chartData={mockChartData}
+          lastUpdated="2025-05-21"
+          chartHeight={260}
+        />
+      )
+
+      await act(async () => {
+        setTimeseriesFilterForTests('6-months')
+      })
+
+      await waitFor(
+        () => {
+          expect(mockGetFilteredChartResponseData).toHaveBeenCalledTimes(1)
+        },
+        { timeout: 3000 }
+      )
+
+      await waitFor(() => {
+        const chartInteractive = screen.getByTestId('chart-interactive')
+        expect(chartInteractive).toHaveAttribute('data-figure', expect.stringContaining('Updated Chart'))
+        expect(chartInteractive).toHaveAttribute('data-figure-config', JSON.stringify(newFigureConfig))
+      })
+    })
+
+    it('retains the current figure config when a filtered response omits it', async () => {
       const newFigure: ChartFigure = {
         data: [{ x: [4, 5, 6], y: [4, 5, 6] }],
         layout: { title: 'Updated Chart' },
@@ -524,23 +770,26 @@ describe('ChartWithFilter', () => {
       })
 
       render(
-        <ChartWithFilter figure={mockFigure} title="Test Chart" chartData={mockChartData} lastUpdated="2025-05-21" />
+        <ChartWithFilter
+          figure={mockFigure}
+          figureConfig={mockFigureConfig}
+          title="Test Chart"
+          chartData={mockChartData}
+          lastUpdated="2025-05-21"
+          chartHeight={260}
+        />
       )
 
       await act(async () => {
         setTimeseriesFilterForTests('6-months')
       })
 
-      await waitFor(
-        () => {
-          expect(mockGetFilteredChartResponseData).toHaveBeenCalledTimes(1)
-        },
-        { timeout: 3000 }
-      )
-
-      // ChartInteractive should receive the updated figure
-      const chartInteractive = screen.getByTestId('chart-interactive')
-      expect(chartInteractive).toBeInTheDocument()
+      await waitFor(() => {
+        expect(screen.getByTestId('chart-interactive')).toHaveAttribute(
+          'data-figure-config',
+          JSON.stringify(mockFigureConfig)
+        )
+      })
     })
 
     it('passes chart data including axis titles and limits to getFilteredChartResponseData', async () => {
@@ -558,6 +807,7 @@ describe('ChartWithFilter', () => {
           title="Test Chart"
           chartData={chartDataWithAxis}
           lastUpdated="2025-05-21"
+          chartHeight={260}
         />
       )
 
@@ -593,7 +843,13 @@ describe('ChartWithFilter', () => {
       // The component should skip on first render, then fetch on subsequent effect runs
       setTimeseriesInitialFilterForTests('6-months')
       render(
-        <ChartWithFilter figure={mockFigure} title="Test Chart" chartData={mockChartData} lastUpdated="2025-05-21" />
+        <ChartWithFilter
+          figure={mockFigure}
+          title="Test Chart"
+          chartData={mockChartData}
+          lastUpdated="2025-05-21"
+          chartHeight={260}
+        />
       )
 
       // First render skipped; trigger a change to ensure fetch occurs
@@ -608,7 +864,13 @@ describe('ChartWithFilter', () => {
 
     it('handles multiple rapid filter changes correctly', async () => {
       render(
-        <ChartWithFilter figure={mockFigure} title="Test Chart" chartData={mockChartData} lastUpdated="2025-05-21" />
+        <ChartWithFilter
+          figure={mockFigure}
+          title="Test Chart"
+          chartData={mockChartData}
+          lastUpdated="2025-05-21"
+          chartHeight={260}
+        />
       )
 
       await act(async () => {

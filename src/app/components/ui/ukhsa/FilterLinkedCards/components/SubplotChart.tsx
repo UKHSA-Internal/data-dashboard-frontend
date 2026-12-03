@@ -9,8 +9,7 @@ import {
   ThresholdFilter,
   TimePeriod,
 } from '@/api/models/cms/Page/GlobalFilter'
-import { ChartResponse } from '@/api/requests/charts/getCharts'
-import { getSubplots } from '@/api/requests/charts/subplot/getSubplots'
+import { getSubplots, SubplotChartResponse } from '@/api/requests/charts/subplot/getSubplots'
 import { GeographiesSchemaObject } from '@/api/requests/geographies/getGeographies'
 import ChartInteractiveWrapper from '@/app/components/cms/ChartInteractive/ChartInteractiveWrapper'
 import ClientInformationCard from '@/app/components/ui/ukhsa/ClientInformationCard/ClientInformationCard'
@@ -19,6 +18,7 @@ import { useErrorData } from '@/app/hooks/globalFilterHooks'
 import createChartErrorMessage from '@/app/utils/error-utils'
 import { flattenGeographyObject, getGeographyColourSelection } from '@/app/utils/geography.utils'
 import { mapThresholdsToMetricValueRanges, MetricValueRange } from '@/app/utils/threshold.utils'
+import { chartSizes } from '@/config/constants'
 
 interface SubplotClientChartProps {
   selectedVaccinations: DataFilter[]
@@ -47,7 +47,7 @@ const SubplotClientChart = ({
   timePeriodTitle,
   isPublic,
 }: SubplotClientChartProps) => {
-  const [chartResponse, setChartResponse] = useState<ChartResponse | null>(null)
+  const [chartResponse, setChartResponse] = useState<SubplotChartResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const { setChartRequestErrors, removeChartRequestError } = useErrorData()
@@ -173,11 +173,16 @@ const SubplotClientChart = ({
   }
 
   if (chartResponse) {
-    const { figure } = chartResponse
+    const { figure, figure_config } = chartResponse
 
     return (
       <>
-        <ChartInteractiveWrapper fallbackUntilLoaded={<h2>loading</h2>} figure={{ frames: [], ...figure }} />
+        <ChartInteractiveWrapper
+          fallbackUntilLoaded={<h2>loading</h2>}
+          figure={{ frames: [], ...figure }}
+          chartHeight={chartSizes.narrow.height}
+          figureConfig={figure_config}
+        />
         <TimePeriodSelector
           timePeriods={timePeriods}
           currentTimePeriodIndex={currentTimePeriodIndex}
