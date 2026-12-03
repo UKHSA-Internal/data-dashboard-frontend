@@ -1,3 +1,4 @@
+export * from './components/topic-card.fixture'
 export * from './pages/access-our-data/access-our-data.fixture'
 export * from './pages/auth/auth-start.fixture'
 export * from './pages/common/about.fixture'
