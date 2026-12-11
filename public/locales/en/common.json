@@ -132,7 +132,8 @@
     "showFilters": "Show filters",
     "hideFilters": "Hide filters",
     "globalFilterTitle": "Selected filters",
-    "clearFilterSelection": "Clear filter selection"
+    "clearFilterSelection": "Clear filter selection",
+    "backToFilter": "Back to filter"
   },
   "map": {
     "yearSelection": "Year selection"
