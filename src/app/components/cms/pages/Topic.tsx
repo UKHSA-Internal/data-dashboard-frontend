@@ -51,8 +51,9 @@ export default async function TopicPage({
     is_public: isPublic,
     page_classification: pageClassification,
     accreditation_badge: accreditationBadge,
+    selected_themes: selectedThemes,
+    selected_sub_themes: selectedSubThemes,
   } = await getPageBySlug<PageType.Topic>(slug, { type: PageType.Topic })
-
   let extractedGlobalFilterContent = {} as ExtractedFilters
   let extractedSubplotData = {} as FilterLinkedSubplotData
   let extractedTimeSeriesData = {} as FilterLinkedTimeSeriesData
@@ -108,7 +109,13 @@ export default async function TopicPage({
                     label={t('areaSelector.detailsLabel')}
                     className="govuk-!-margin-top-6 govuk-!-margin-bottom-6"
                   >
-                    <AreaSelector areaType={areaType} selectedTopics={selectedTopics} isPublic={isPublic} />
+                    <AreaSelector
+                      areaType={areaType}
+                      selectedTopics={selectedTopics}
+                      isPublic={isPublic}
+                      selectedThemes={selectedThemes}
+                      selectedSubThemes={selectedSubThemes}
+                    />
                   </Details>
                 </>
               )}
