@@ -140,21 +140,30 @@ test.describe('COVID-19 page', () => {
       hasActiveTab: string
       aboutText?: string
     }) => {
-      test(`Card content for "${cardTitle}"`, async ({ covid19Page, topicCard }) => {
+      test(`Card content for "${cardTitle}"`, async ({ covid19Page, topicCard, isMobile }) => {
+        const card = topicCard(cardTitle, isMobile)
         await test.step('loads the page', async () => {
           await covid19Page.goto()
         })
-        await test.step(cardTitle, async () => {
-          const card = topicCard(cardTitle)
-
+        await test.step(`Has card content ${cardTitle}`, async () => {
           await card.hasPrimaryContent({
             body,
             datePrefix,
           })
+        })
+        await test.step('has all tabs', async () => {
           await card.hasTabs(hasTabs)
+        })
+        await test.step('has active tab', async () => {
           await card.hasActiveTab(hasActiveTab)
+        })
+        await test.step('has tabular data content', async () => {
           await card.hasTabularDataTabContent()
+        })
+        await test.step('has download content', async () => {
           await card.hasDownloadTabContent()
+        })
+        await test.step('has about content', async () => {
           if (aboutText) {
             await card.hasAboutTabContent({
               aboutText,

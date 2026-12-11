@@ -71,7 +71,7 @@ type Fixtures = {
   weatherHealthAlertsChildPage: WeatherHealthAlertsChildPage
   weatherHealthAlertsRegionPage: WeatherHealthAlertsRegionPage
   weatherHealthAlertsMapPage: WeatherHealthAlertsMapPage
-  topicCard: (name: string) => TopicCard
+  topicCard: (name: string, isMobile?: boolean) => TopicCard
 }
 
 export class App {
@@ -670,8 +670,8 @@ export const test = AuthSetupFixtures.extend<Fixtures>({
   coverPage: async ({ page }, use) => {
     await use(new CoverPage(page))
   },
-  topicCard: async ({ page }, use) => {
-    await use((name: string) => new TopicCard(page, name))
+  topicCard: async ({ page, isMobile }, use) => {
+    await use((name: string) => new TopicCard(page, name, isMobile))
   },
 })
 

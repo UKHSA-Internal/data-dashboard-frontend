@@ -118,25 +118,34 @@ otherRespiratoryCards.forEach(
     aboutText?: string
   }) => {
     test(`Card content for "${cardTitle}"`, async ({ otherRespiratoryVirusesPage, topicCard }) => {
+      const card = topicCard(cardTitle)
       await test.step('loads the page', async () => {
         await otherRespiratoryVirusesPage.goto()
       })
       await test.step(cardTitle, async () => {
-        const card = topicCard(cardTitle)
-
         await card.hasPrimaryContent({
           body,
           datePrefix,
         })
-        await card.hasTabs(hasTabs)
-        await card.hasActiveTab(hasActiveTab)
-        await card.hasTabularDataTabContent()
-        await card.hasDownloadTabContent()
-        if (aboutText) {
-          await card.hasAboutTabContent({
-            aboutText,
-          })
-        }
+        await test.step('has all tabs', async () => {
+          await card.hasTabs(hasTabs)
+        })
+        await test.step('has active tab', async () => {
+          await card.hasActiveTab(hasActiveTab)
+        })
+        await test.step('has tabular data content', async () => {
+          await card.hasTabularDataTabContent()
+        })
+        await test.step('has download content', async () => {
+          await card.hasDownloadTabContent()
+        })
+        await test.step('has about content', async () => {
+          if (aboutText) {
+            await card.hasAboutTabContent({
+              aboutText,
+            })
+          }
+        })
       })
     })
   }
