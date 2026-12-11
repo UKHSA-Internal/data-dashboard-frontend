@@ -61,7 +61,7 @@ describe('DropdownTab Component', () => {
 
     const options = screen.getAllByRole('option')
     expect(options).toHaveLength(4)
-    expect(options.map((option) => option.textContent)).toEqual(['Chart', 'Tabular Data', 'Download', 'About'])
+    expect(options.map((option) => option.textContent)).toEqual(['Chart', 'Tabular data', 'Download', 'About'])
   })
 
   it('renders only 3 dropdown options when show about is false', () => {
@@ -78,7 +78,7 @@ describe('DropdownTab Component', () => {
 
     const options = screen.getAllByRole('option')
     expect(options).toHaveLength(3)
-    expect(options.map((option) => option.textContent)).toEqual(['Chart', 'Tabular Data', 'Download'])
+    expect(options.map((option) => option.textContent)).toEqual(['Chart', 'Tabular data', 'Download'])
   })
 
   it('renders only the map if other options are set to false.', () => {

@@ -54,66 +54,6 @@ test.describe('Other respiratory viruses page', () => {
     await test.step('displays section headings', async () => {
       await app.hasSectionHeadings(['Healthcare', 'Testing'])
     })
-    await test.step('displays chart cards for "Healthcare"', async () => {
-      await app.hasTopicCard({
-        name: 'Line chart comparing RSV hospital (ICU or HDU) admission rates of positive cases per 100,000 population reported through SARI Watch, England',
-        description:
-          'RSV SARI Watch surveillance has run from week 40 to week 20. In the 2022 to 2023 season onwards this was extended to run throughout the year, to allow for surveillance of out-of-season trends.',
-      })
-      await app.hasTopicCard({
-        name: 'Bar chart comparing RSV hospital admissions count by week',
-        description: 'Weekly admissions rates of patients admitted to hospital with RSV as a weekly time series.',
-      })
-      await app.hasTopicCard({
-        name: 'Bar chart comparing weekly RSV ICU/HDU admissions count by week',
-        description: 'Weekly admission rates of patients admitted to ICU/HDU with RSV as a weekly time series.',
-      })
-    })
-    await test.step('displays chart cards for "Testing"', async () => {
-      await app.hasTopicCard({
-        name: 'Line chart comparing Adenovirus test positivity count by week',
-        description:
-          'Weekly admissions rates of patients admitted to hospital with Adenovirus as a weekly time series.',
-      })
-      await app.hasTopicCard({
-        name: 'Line chart comparing Adenovirus test positivity count by week broken down by age',
-        description: 'Age breakdown of people testing positive for Adenovirus per 100,000 people.',
-      })
-      await app.hasTopicCard({
-        name: 'Line chart comparing hMPV test positivity count by week',
-        description: 'Weekly admissions rates of patients admitted to hospital with hMPV as a weekly time series.',
-      })
-      await app.hasTopicCard({
-        name: 'Line chart comparing hMPV test positivity count by week broken down by age',
-        description: 'Age breakdown of people testing positive for hMPV per 100,000 people.',
-      })
-      await app.hasTopicCard({
-        name: 'Line chart comparing Parainfluenza test positivity count by week',
-        description:
-          'Weekly admissions rates of patients admitted to hospital with Parainfluenza as a weekly time series.',
-      })
-      await app.hasTopicCard({
-        name: 'Line chart comparing Parainfluenza test positivity count by week broken down by age',
-        description: 'Age breakdown of people testing positive for Parainfluenza per 100,000 people.',
-      })
-      await app.hasTopicCard({
-        name: 'Line chart comparing Rhinovirus test positivity count by week',
-        description:
-          'Weekly admissions rates of patients admitted to hospital with Rhinovirus as a weekly time series.',
-      })
-      await app.hasTopicCard({
-        name: 'Line chart comparing Rhinovirus test positivity count by week broken down by age',
-        description: 'Age breakdown of people testing positive for Rhinovirus per 100,000 people.',
-      })
-      await app.hasTopicCard({
-        name: 'Line chart comparing RSV test positivity count by week',
-        description: 'Weekly admissions rates of patients admitted to hospital with RSV as a weekly time series.',
-      })
-      await app.hasTopicCard({
-        name: 'Line chart comparing RSV test positivity count by week broken down by age',
-        description: 'Age breakdown of people testing positive for Rhinovirus per 100,000 people.',
-      })
-    })
     await test.step('displays related links', async () => {
       await app.hasRelatedLinks()
     })
@@ -122,6 +62,94 @@ test.describe('Other respiratory viruses page', () => {
     })
   })
 })
+
+const otherRespiratoryCards = [
+  // Healthcare section
+  {
+    cardTitle:
+      'Line chart comparing RSV hospital (ICU or HDU) admission rates of positive cases per 100,000 population reported through SARI Watch, England',
+    body: 'RSV SARI Watch surveillance has run from week 40 to week 20. In the 2022 to 2023 season onwards this was extended to run throughout the year, to allow for surveillance of out-of-season trends.',
+    datePrefix: 'Up to',
+    hasTabs: ['Chart', 'Tabular data', 'Download', 'About'],
+    hasActiveTab: 'Chart',
+    aboutText: 'Sample about text',
+  },
+  {
+    cardTitle: 'Bar chart comparing RSV hospital admissions count by week',
+    body: 'Weekly admissions rates of patients admitted to hospital with RSV as a weekly time series.',
+    datePrefix: 'Up to alt',
+    hasTabs: ['Chart', 'Tabular data', 'Download'],
+    hasActiveTab: 'Chart',
+  },
+
+  // Testing section
+  {
+    cardTitle: 'Line chart comparing Adenovirus test positivity count by week',
+    body: 'Weekly admissions rates of patients admitted to hospital with Adenovirus as a weekly time series.',
+    datePrefix: 'Up to',
+    hasTabs: ['Chart', 'Tabular data', 'Download', 'About'],
+    hasActiveTab: 'Chart',
+    aboutText: 'Sample about text',
+  },
+  {
+    cardTitle: 'Line chart comparing Rhinovirus test positivity count by week broken down by age',
+    body: 'Age breakdown of people testing positive for Rhinovirus per 100,000 people.',
+    datePrefix: 'Up to',
+    hasTabs: ['Chart', 'Tabular data', 'Download', 'About'],
+    hasActiveTab: 'Chart',
+    aboutText: 'Alternative about text',
+  },
+]
+
+otherRespiratoryCards.forEach(
+  ({
+    cardTitle,
+    body,
+    datePrefix,
+    hasTabs,
+    hasActiveTab,
+    aboutText,
+  }: {
+    cardTitle: string
+    body: string
+    datePrefix: string
+    hasTabs: string[]
+    hasActiveTab: string
+    aboutText?: string
+  }) => {
+    test(`Card content for "${cardTitle}"`, async ({ otherRespiratoryVirusesPage, topicCard }) => {
+      const card = topicCard(cardTitle)
+      await test.step('loads the page', async () => {
+        await otherRespiratoryVirusesPage.goto()
+      })
+      await test.step(cardTitle, async () => {
+        await card.hasPrimaryContent({
+          body,
+          datePrefix,
+        })
+        await test.step('has all tabs', async () => {
+          await card.hasTabs(hasTabs)
+        })
+        await test.step('has active tab', async () => {
+          await card.hasActiveTab(hasActiveTab)
+        })
+        await test.step('has tabular data content', async () => {
+          await card.hasTabularDataTabContent()
+        })
+        await test.step('has download content', async () => {
+          await card.hasDownloadTabContent()
+        })
+        await test.step('has about content', async () => {
+          if (aboutText) {
+            await card.hasAboutTabContent({
+              aboutText,
+            })
+          }
+        })
+      })
+    })
+  }
+)
 
 test.describe('Other respiratory viruses page - mobile @mobileOnly', () => {
   test.use({ viewport: viewports.mobile })

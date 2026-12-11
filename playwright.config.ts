@@ -43,7 +43,7 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
       },
-      grepInvert: /@mobileOnly | @tabletOnly/,
+      grepInvert: /@mobileOnly|@tabletOnly/,
     },
 
     /* TODO: CDD-2209: Restore Firefox after investigating Switchboard incompatibility */
