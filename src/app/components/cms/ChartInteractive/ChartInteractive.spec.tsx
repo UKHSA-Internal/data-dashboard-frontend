@@ -6,6 +6,7 @@ import { logger } from '@/lib/logger'
 import ChartInteractive from './ChartInteractive'
 
 const mockPlot = jest.fn()
+let mockGraphDiv: HTMLElement
 
 jest.mock('react-plotly.js', () => ({
   __esModule: true,
@@ -13,7 +14,8 @@ jest.mock('react-plotly.js', () => ({
     mockPlot(props)
     return (
       <div data-testid="mock-plotly-chart">
-        <button onClick={props.onInitialized}>init</button>
+        <button onClick={() => props.onInitialized({}, mockGraphDiv)}>init</button>
+        <button onClick={props.onAfterPlot}>after plot</button>
       </div>
     )
   },
@@ -33,6 +35,30 @@ const COMPACT_WIDTH = 514
 const FULL_WIDTH = 1100
 const SINGLE_COLUMN_WIDTH = 1023
 const TWO_COLUMN_WIDTH = 1024
+
+const rectangle = (left: number, top: number, right: number, bottom: number) =>
+  ({
+    left,
+    top,
+    right,
+    bottom,
+    width: right - left,
+    height: bottom - top,
+    x: left,
+    y: top,
+    toJSON: () => ({}),
+  }) as DOMRect
+
+const buildCollidingGraphDiv = () =>
+  ({
+    _fullLayout: { _size: { t: 20, h: 100 } },
+    getBoundingClientRect: () => rectangle(0, 100, 700, 320),
+    querySelector: () => ({ getBoundingClientRect: () => rectangle(100, 225, 500, 270) }),
+    querySelectorAll: () => [
+      { getBoundingClientRect: () => rectangle(100, 215, 200, 235) },
+      { getBoundingClientRect: () => rectangle(250, 230, 350, 250) },
+    ],
+  }) as unknown as HTMLElement
 
 describe('ChartInteractive', () => {
   const figure = {
@@ -101,6 +127,7 @@ describe('ChartInteractive', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
+    mockGraphDiv = document.createElement('div')
     mockUseIntersectionObserver.mockReturnValue({ isIntersecting: true, ref: jest.fn() })
     mockUseResizeObserver.mockRejectedValue({ width: FULL_WIDTH, height: 260 })
     mockUseWindowSize.mockReturnValue({ width: 1440, height: 900 })
@@ -243,6 +270,131 @@ describe('ChartInteractive', () => {
     )
     expect(mockPlot).toHaveBeenCalledWith(
       expect.objectContaining({ layout: expect.objectContaining({ ...figure.layout, xaxis: { nticks: 10 } }) })
+    )
+  })
+
+  test.each([
+    { mode: 'full', chartWidth: FULL_WIDTH },
+    { mode: 'compact', chartWidth: COMPACT_WIDTH },
+  ])('moves an overlapping legend beneath the x-axis content for a $mode chart', ({ chartWidth }) => {
+    mockGraphDiv = buildCollidingGraphDiv()
+    mockUseResizeObserver.mockReturnValue({ width: chartWidth, height: 260 })
+    const figureWithLegend = {
+      ...figure,
+      layout: { ...figure.layout, legend: { y: -0.2, yanchor: 'top', yref: 'paper' } },
+    } as any
+
+    render(
+      <ChartInteractive
+        fallbackUntilLoaded={fallback}
+        figure={figureWithLegend}
+        figureConfig={figure_config}
+        chartHeight={260}
+      />
+    )
+
+    fireEvent.click(screen.getByText('init'))
+
+    expect(mockPlot).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        layout: expect.objectContaining({
+          legend: expect.objectContaining({ y: -0.38, yanchor: 'top', yref: 'paper' }),
+        }),
+      })
+    )
+  })
+
+  test('rechecks the legend position after Plotly redraws the chart', () => {
+    mockUseResizeObserver.mockReturnValue({ width: COMPACT_WIDTH, height: 260 })
+    const figureWithLegend = {
+      ...figure,
+      layout: { ...figure.layout, legend: { y: -0.2, yanchor: 'top', yref: 'paper' } },
+    } as any
+
+    render(
+      <ChartInteractive
+        fallbackUntilLoaded={fallback}
+        figure={figureWithLegend}
+        figureConfig={figure_config}
+        chartHeight={260}
+      />
+    )
+
+    fireEvent.click(screen.getByText('init'))
+    Object.assign(mockGraphDiv, buildCollidingGraphDiv())
+    fireEvent.click(screen.getByText('after plot'))
+
+    expect(mockPlot).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        layout: expect.objectContaining({ legend: expect.objectContaining({ y: -0.38 }) }),
+      })
+    )
+  })
+
+  test('drops a measured legend position when the chart width changes', () => {
+    mockGraphDiv = buildCollidingGraphDiv()
+    mockUseResizeObserver.mockReturnValue({ width: COMPACT_WIDTH, height: 260 })
+    const figureWithLegend = {
+      ...figure,
+      layout: { ...figure.layout, legend: { y: -0.2, yanchor: 'top', yref: 'paper' } },
+    } as any
+    const { rerender } = render(
+      <ChartInteractive
+        fallbackUntilLoaded={fallback}
+        figure={figureWithLegend}
+        figureConfig={figure_config}
+        chartHeight={260}
+      />
+    )
+
+    fireEvent.click(screen.getByText('init'))
+    expect(mockPlot).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        layout: expect.objectContaining({ legend: expect.objectContaining({ y: -0.38 }) }),
+      })
+    )
+
+    mockUseResizeObserver.mockReturnValue({ width: COMPACT_WIDTH + 100, height: 260 })
+    rerender(
+      <ChartInteractive
+        fallbackUntilLoaded={fallback}
+        figure={figureWithLegend}
+        figureConfig={figure_config}
+        chartHeight={260}
+      />
+    )
+
+    expect(mockPlot).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        layout: expect.objectContaining({ legend: expect.objectContaining({ y: -0.2 }) }),
+      })
+    )
+  })
+
+  test('does not adjust an overlapping legend for a compact rotated chart', () => {
+    mockGraphDiv = buildCollidingGraphDiv()
+    mockUseResizeObserver.mockReturnValue({ width: COMPACT_WIDTH, height: 260 })
+    mockUseWindowSize.mockReturnValue({ width: SINGLE_COLUMN_WIDTH, height: 900 })
+    const figureWithLegend = {
+      ...figure,
+      layout: { ...figure.layout, legend: { y: -0.2, yanchor: 'top', yref: 'paper' } },
+    } as any
+
+    render(
+      <ChartInteractive
+        fallbackUntilLoaded={fallback}
+        figure={figureWithLegend}
+        figureConfig={figure_config}
+        chartHeight={260}
+      />
+    )
+
+    fireEvent.click(screen.getByText('init'))
+
+    expect(mockPlot).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        layout: expect.objectContaining({ legend: expect.objectContaining({ y: -0.2 }) }),
+      })
     )
   })
 
