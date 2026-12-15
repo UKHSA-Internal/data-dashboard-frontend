@@ -20,18 +20,7 @@ jest.mock('next/navigation', () => ({
   })),
 }))
 
-const mockXaxis = 'geography'
 const mockTagManagerId = null
-const mockedChart = {
-  chart_parameters: {},
-  subplots: [
-    {
-      subplot_title: '',
-      subplot_parameters: {},
-      plots: [],
-    },
-  ],
-}
 
 describe('SubplotDownloadForm', () => {
   beforeEach(() => {
@@ -43,8 +32,11 @@ describe('SubplotDownloadForm', () => {
   const renderComponent = (isPublic?: boolean, authEnabled?: boolean) =>
     render(
       <SubplotDownloadForm
-        chart={mockedChart}
-        xAxis={mockXaxis}
+        pageId={1}
+        dataFilterIds={['filter-1', 'filter-2']}
+        geographyType="Nation"
+        geography="England"
+        timePeriodId="time-period-1"
         tagManagerEventId={mockTagManagerId}
         isPublic={isPublic}
         authEnabled={authEnabled}
@@ -63,27 +55,22 @@ describe('SubplotDownloadForm', () => {
     })
   })
 
-  test('renders a chart with a hidden x-axis field', async () => {
+  test('renders hidden fields referencing the page id and data filter ids', async () => {
     renderComponent()
 
     await waitFor(() => {
-      expect(screen.getByTestId('download-x-axis')).toBeInTheDocument()
+      expect(screen.getByTestId('download-form-page-id')).toHaveValue('1')
+      expect(screen.getAllByTestId('download-form-data-filter-ids')).toHaveLength(2)
     })
   })
 
-  test('renders a chart with a hidden `chart_parameters` field', async () => {
+  test('renders hidden fields for geography and time period selection', async () => {
     renderComponent()
 
     await waitFor(() => {
-      expect(screen.getByTestId('download-form-chart_parameters')).toBeInTheDocument()
-    })
-  })
-
-  test('renders a chart with a hidden `subplots` field', async () => {
-    renderComponent()
-
-    await waitFor(() => {
-      expect(screen.getByTestId('download-form-subplots')).toBeInTheDocument()
+      expect(screen.getByTestId('download-form-geography-type')).toHaveValue('Nation')
+      expect(screen.getByTestId('download-form-geography')).toHaveValue('England')
+      expect(screen.getByTestId('download-form-time-period-id')).toHaveValue('time-period-1')
     })
   })
 

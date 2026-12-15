@@ -17,6 +17,7 @@ interface SingleCategoryProps {
   xAxis?: string | null
   confidenceIntervals?: boolean
   dualCategoryData?: never
+  dualCategoryChartId?: never
 }
 
 interface DualCategoryProps {
@@ -24,22 +25,30 @@ interface DualCategoryProps {
   xAxis?: never
   confidenceIntervals?: never
   dualCategoryData: DualCategoryChartCardValue
+  dualCategoryChartId: string
 }
 
 type DownloadFormProps = (SingleCategoryProps | DualCategoryProps) & {
+  pageId: number
   tagManagerEventId: string | null
   isPublic?: boolean
   authEnabled?: boolean
+  geographyType?: string | null
+  geography?: string | null
 }
 
 export function DownloadForm({
+  pageId,
   chart,
   xAxis,
   dualCategoryData,
+  dualCategoryChartId,
   confidenceIntervals = false,
   tagManagerEventId,
   isPublic = true,
   authEnabled,
+  geographyType,
+  geography: geographyOverride,
 }: DownloadFormProps) {
   const [downloading, setDownloading] = useState(false)
   const [showDownloadBanner, setShowDownloadBanner] = useState(false)
@@ -50,6 +59,9 @@ export function DownloadForm({
   const areaType = searchParams.get('areaType')
   const areaName = searchParams.get('areaName')
   const hasSelectedArea = areaType && areaName
+
+  const effectiveGeographyType = geographyType ?? (hasSelectedArea ? areaType : null)
+  const effectiveGeography = geographyOverride ?? (hasSelectedArea ? areaName : null)
 
   const formatInputId = useId()
   const isDual = dualCategoryData !== undefined
@@ -102,26 +114,6 @@ export function DownloadForm({
   const handleCancel = () => {
     setShowDownloadBanner(false)
   }
-
-  const dualCategorySerializedData = isDual
-    ? JSON.stringify({
-        x_axis: dualCategoryData.x_axis,
-        y_axis: dualCategoryData.y_axis,
-        x_axis_title: dualCategoryData.x_axis_title,
-        y_axis_title: dualCategoryData.y_axis_title,
-        y_axis_minimum_value: dualCategoryData.y_axis_minimum_value,
-        y_axis_maximum_value: dualCategoryData.y_axis_maximum_value,
-        chart_type: dualCategoryData.chart_type,
-        static_fields: {
-          ...dualCategoryData.static_fields,
-          geography_type: hasSelectedArea ? areaType : dualCategoryData.static_fields.geography_type,
-          geography: hasSelectedArea ? areaName : dualCategoryData.static_fields.geography,
-        },
-        primary_field_values: dualCategoryData.primary_field_values,
-        secondary_category: dualCategoryData.secondary_category,
-        segments: dualCategoryData.segments.map(({ value }) => value),
-      })
-    : null
 
   return (
     <form
@@ -186,12 +178,26 @@ export function DownloadForm({
             </div>
           )}
 
+          <input type="hidden" name="page_id" value={pageId} data-testid="download-form-page-id" />
+
+          {effectiveGeographyType && (
+            <input
+              type="hidden"
+              name="geography_type"
+              value={effectiveGeographyType}
+              data-testid="download-form-geography-type"
+            />
+          )}
+          {effectiveGeography && (
+            <input type="hidden" name="geography" value={effectiveGeography} data-testid="download-form-geography" />
+          )}
+
           {isDual ? (
             <input
               type="hidden"
-              name="dual_category_data"
-              value={dualCategorySerializedData ?? ''}
-              data-testid="download-form-dual-category-data"
+              name="chart_id"
+              value={dualCategoryChartId}
+              data-testid="download-form-dual-category-chart-id"
             />
           ) : (
             <>
@@ -202,26 +208,8 @@ export function DownloadForm({
                 value={confidenceIntervals ? 'true' : 'false'}
                 data-testid="download-confidence-intervals"
               />
-              {chart?.map(({ id, value }) => (
-                <input
-                  key={id}
-                  type="hidden"
-                  name="plots"
-                  value={JSON.stringify({
-                    theme: value.theme,
-                    sub_theme: value.sub_theme,
-                    topic: value.topic,
-                    metric: value.metric,
-                    stratum: value.stratum,
-                    geography_type: hasSelectedArea ? areaType : value.geography_type,
-                    geography: hasSelectedArea ? areaName : value.geography,
-                    date_from: value.date_from,
-                    date_to: value.date_to,
-                    age: value.age,
-                    sex: value.sex,
-                  })}
-                  data-testid="download-form-plots"
-                />
+              {chart?.map(({ id }) => (
+                <input key={id} type="hidden" name="chart_ids" value={id} data-testid="download-form-chart-ids" />
               ))}
             </>
           )}

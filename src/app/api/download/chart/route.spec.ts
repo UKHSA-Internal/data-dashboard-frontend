@@ -4,7 +4,7 @@
 import { NextRequest } from 'next/server'
 import { Mock } from 'ts-mockery'
 
-import { SingleCategoryRequestParams } from '@/api/requests/downloads/getDownloads'
+import { getPage } from '@/api/requests/cms/getPage'
 import { client } from '@/api/utils/api.utils'
 import { logger } from '@/lib/logger'
 import { downloadsCsvFixture } from '@/mock-server/handlers/downloads/fixtures/downloads-csv'
@@ -12,12 +12,10 @@ import { downloadsJsonFixture } from '@/mock-server/handlers/downloads/fixtures/
 
 import { POST } from './route'
 
-interface RequestBody {
-  plots: SingleCategoryRequestParams['plots']
-  file_format: string
-}
+jest.mock('@/api/requests/cms/getPage')
+const getPageMock = jest.mocked(getPage)
 
-const mockPlot: RequestBody['plots'][number] = {
+const mockPlot = {
   theme: 'infectious_disease',
   sub_theme: 'respiratory',
   topic: 'COVID-19',
@@ -29,9 +27,43 @@ const mockPlot: RequestBody['plots'][number] = {
   geography_type: 'Nation',
 }
 
+const makePageBody = (plots: Array<{ id: string; value: typeof mockPlot }>) => [
+  {
+    id: 'section-1',
+    type: 'section',
+    value: {
+      heading: 'Section',
+      content: [
+        {
+          id: 'row-1',
+          type: 'chart_row_card',
+          value: {
+            columns: [
+              {
+                id: 'col-1',
+                type: 'chart_card',
+                value: {
+                  x_axis: null,
+                  chart: plots.map(({ id, value }) => ({ id, type: 'plot', value })),
+                },
+              },
+            ],
+          },
+        },
+      ],
+      footer: [],
+      page_link: null,
+    },
+  },
+]
+
 describe('POST /api/download/chart', () => {
   beforeEach(() => {
     jest.resetAllMocks()
+    getPageMock.mockResolvedValue({
+      success: true,
+      data: { id: 42, body: makePageBody([{ id: '123', value: mockPlot }]) },
+    } as any)
   })
 
   const mockRequest = (formData: FormData, authToken?: string) =>
@@ -45,11 +77,13 @@ describe('POST /api/download/chart', () => {
       },
       formData: () => formData,
     })
+
   test('Downloads the requested chart in csv format', async () => {
     const formData = new FormData()
     formData.set('is_public', 'true')
     formData.set('file_format', 'csv')
-    formData.set('plots', JSON.stringify(mockPlot))
+    formData.set('page_id', '42')
+    formData.set('chart_ids', '123')
     const req = mockRequest(formData)
 
     jest.mocked(client).mockResolvedValueOnce({
@@ -76,12 +110,25 @@ describe('POST /api/download/chart', () => {
   })
 
   test('Downloads the requested chart with multiple plots', async () => {
+    getPageMock.mockResolvedValue({
+      success: true,
+      data: {
+        id: 42,
+        body: makePageBody([
+          { id: '123', value: mockPlot },
+          { id: '124', value: { ...mockPlot, stratum: 'mock-1' } },
+          { id: '125', value: { ...mockPlot, stratum: 'mock-2' } },
+        ]),
+      },
+    } as any)
+
     const formData = new FormData()
     formData.set('is_public', 'true')
     formData.set('file_format', 'csv')
-    formData.set('plots', JSON.stringify(mockPlot))
-    formData.append('plots', JSON.stringify({ ...mockPlot, stratum: 'mock-1' }))
-    formData.append('plots', JSON.stringify({ ...mockPlot, stratum: 'mock-2' }))
+    formData.set('page_id', '42')
+    formData.append('chart_ids', '123')
+    formData.append('chart_ids', '124')
+    formData.append('chart_ids', '125')
 
     const req = mockRequest(formData)
 
@@ -98,17 +145,7 @@ describe('POST /api/download/chart', () => {
         file_format: 'csv',
         x_axis: null,
         confidence_intervals: false,
-        plots: [
-          mockPlot,
-          {
-            ...mockPlot,
-            stratum: 'mock-1',
-          },
-          {
-            ...mockPlot,
-            stratum: 'mock-2',
-          },
-        ],
+        plots: [mockPlot, { ...mockPlot, stratum: 'mock-1' }, { ...mockPlot, stratum: 'mock-2' }],
       },
       headers: undefined,
     })
@@ -122,7 +159,8 @@ describe('POST /api/download/chart', () => {
     const formData = new FormData()
     formData.set('is_public', 'true')
     formData.set('file_format', 'json')
-    formData.set('plots', JSON.stringify(mockPlot))
+    formData.set('page_id', '42')
+    formData.set('chart_ids', '123')
 
     const req = mockRequest(formData)
 
@@ -142,22 +180,57 @@ describe('POST /api/download/chart', () => {
     expect(JSON.parse(responseBody)).toEqual(downloadsJsonFixture)
   })
 
+  test('Returns status 301 when page_id or chart_ids are missing', async () => {
+    const formData = new FormData()
+    formData.set('file_format', 'csv')
+
+    const req = mockRequest(formData)
+
+    const res = await POST(req)
+
+    expect(res.headers.get('content-type')).toEqual(null)
+    expect(logger.error).toHaveBeenCalledWith('Download Chart request missing page_id or chart_ids')
+    expect(res.status).toBe(301)
+  })
+
+  test('Returns status 301 when the page cannot be resolved', async () => {
+    getPageMock.mockResolvedValue({ success: false, error: expect.any(Object) } as any)
+
+    const formData = new FormData()
+    formData.set('file_format', 'csv')
+    formData.set('page_id', '42')
+    formData.set('chart_ids', '123')
+
+    const req = mockRequest(formData)
+
+    const res = await POST(req)
+
+    expect(res.headers.get('content-type')).toEqual(null)
+    expect(res.status).toBe(301)
+  })
+
+  test('Returns status 301 when the chart id cannot be resolved on the page', async () => {
+    const formData = new FormData()
+    formData.set('file_format', 'csv')
+    formData.set('page_id', '42')
+    formData.set('chart_ids', 'unknown-chart-id')
+
+    const req = mockRequest(formData)
+
+    const res = await POST(req)
+
+    expect(res.headers.get('content-type')).toEqual(null)
+    expect(logger.error).toHaveBeenCalledWith('Download Chart could not resolve chart id unknown-chart-id on page 42')
+    expect(res.status).toBe(301)
+  })
+
   test('Returns status 301 when wrong form body is sent', async () => {
     const formData = new FormData()
     formData.set('file_format', 'not_valid')
-    formData.set('plots', JSON.stringify(mockPlot))
+    formData.set('page_id', '42')
+    formData.set('chart_ids', '123')
 
-    const req = Mock.of<NextRequest & { url: string; formData: () => FormData }>({
-      headers: {
-        get: () => 'http://localhost:3000',
-      },
-      formData: () => formData,
-    })
-
-    jest.mocked(client).mockResolvedValueOnce({
-      data: null,
-      status: 200,
-    })
+    const req = mockRequest(formData)
 
     const res = await POST(req)
 
@@ -184,14 +257,10 @@ describe('POST /api/download/chart', () => {
   test('Returns status 301 when the proxied request fails', async () => {
     const formData = new FormData()
     formData.set('file_format', 'csv')
-    formData.set('plots', JSON.stringify(mockPlot))
+    formData.set('page_id', '42')
+    formData.set('chart_ids', '123')
 
-    const req = Mock.of<NextRequest & { url: string; formData: () => FormData }>({
-      headers: {
-        get: () => 'http://localhost:3000',
-      },
-      formData: () => formData,
-    })
+    const req = mockRequest(formData)
 
     jest.mocked(client).mockResolvedValueOnce({
       data: null,
@@ -209,7 +278,8 @@ describe('POST /api/download/chart', () => {
     const formData = new FormData()
     formData.set('is_public', 'true')
     formData.set('file_format', 'csv')
-    formData.set('plots', JSON.stringify(mockPlot))
+    formData.set('page_id', '42')
+    formData.set('chart_ids', '123')
     formData.set('confidence_intervals', 'true')
 
     const req = mockRequest(formData)
@@ -229,6 +299,7 @@ describe('POST /api/download/chart', () => {
         confidence_intervals: true,
         plots: [mockPlot],
       },
+      headers: undefined,
     })
     expect(logger.error).not.toHaveBeenCalled()
     expect(res.status).toBe(200)
@@ -240,7 +311,8 @@ describe('POST /api/download/chart', () => {
     const formData = new FormData()
     formData.set('is_public', 'true')
     formData.set('file_format', 'csv')
-    formData.set('plots', JSON.stringify(mockPlot))
+    formData.set('page_id', '42')
+    formData.set('chart_ids', '123')
     formData.set('confidence_intervals', 'false')
 
     const req = mockRequest(formData)
@@ -260,35 +332,11 @@ describe('POST /api/download/chart', () => {
         confidence_intervals: false,
         plots: [mockPlot],
       },
+      headers: undefined,
     })
     expect(logger.error).not.toHaveBeenCalled()
     expect(res.status).toBe(200)
     expect(res.headers.get('content-type')).toEqual('text/csv')
     expect(await res.text()).toEqual(downloadsCsvFixture)
   })
-})
-
-test('returns status 301 when the formData is not a string', async () => {
-  const fileExample = new Blob()
-
-  const formData = new FormData()
-  formData.set('file_format', 'csv')
-  formData.set('plots', fileExample)
-
-  const req = Mock.of<NextRequest & { url: string; formData: () => FormData }>({
-    headers: {
-      get: () => 'http://localhost:3000',
-    },
-    formData: () => formData,
-  })
-
-  jest.mocked(client).mockResolvedValueOnce({
-    data: null,
-    status: 301,
-  })
-
-  const res = await POST(req)
-
-  expect(res.headers.get('content-type')).toEqual(null)
-  expect(res.status).toBe(301)
 })

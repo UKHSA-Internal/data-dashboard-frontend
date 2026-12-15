@@ -39,6 +39,7 @@ import { GlobalFilterLinkedMap } from '../features/global-filter'
 export const renderSection = async (
   showMoreSections: string[],
   { id, value: { heading, content, footer, page_link: pageLink } }: z.infer<typeof Body>[number],
+  pageId: number,
   enableShowMore = true,
   isPublic: boolean = true,
   dataClassification: DataClassification | undefined = undefined
@@ -68,7 +69,9 @@ export const renderSection = async (
         )}
       </h2>
 
-      {content.map((item) => renderCard(heading, showMoreSections, item, enableShowMore, isPublic, dataClassification))}
+      {content.map((item) =>
+        renderCard(heading, showMoreSections, item, pageId, enableShowMore, isPublic, dataClassification)
+      )}
 
       {enableShowMore && showMoreSections.includes(kebabCase(heading)) ? (
         <div className="mt-3">
@@ -113,6 +116,7 @@ export const renderCard = (
   heading: string,
   showMoreSections: string[],
   { type, value, id }: z.infer<typeof CardTypes>,
+  pageId: number,
   enableShowMore = true,
   isPublic: boolean,
   pageClassification: DataClassification | undefined
@@ -131,7 +135,12 @@ export const renderCard = (
         (() => {
           const content = (
             <ChartRowCard>
-              <ChartRowCardContent value={value} isPublic={isPublic} dataClassification={pageClassification} />
+              <ChartRowCardContent
+                value={value}
+                pageId={pageId}
+                isPublic={isPublic}
+                dataClassification={pageClassification}
+              />
             </ChartRowCard>
           )
 
