@@ -52,6 +52,7 @@ export default async function TopicsListPage({ slug }: PageComponentBaseProps<{ 
   const { t } = await getServerTranslation('common')
 
   const {
+    id: pageId,
     title,
     body,
     page_description: description,
@@ -75,7 +76,9 @@ export default async function TopicsListPage({ slug }: PageComponentBaseProps<{ 
       </div>
 
       <div className="govuk-grid-row">
-        <div className="govuk-grid-column-full">{body.map((bodySection) => renderSection([], bodySection, false))}</div>
+        <div className="govuk-grid-column-full">
+          {body.map((bodySection) => renderSection([], bodySection, pageId, false))}
+        </div>
       </div>
     </View>
   )

@@ -27,12 +27,14 @@ import ClassificationBanner from '../../ui/ukhsa/ClassificationBanner/Classifica
 
 type ChartRowCardContentProps = {
   value: any
+  pageId: number
   isPublic?: boolean
   dataClassification?: DataClassification
 }
 
 export function ChartRowCardContent({
   value,
+  pageId,
   isPublic = true,
   dataClassification = undefined,
 }: ChartRowCardContentProps) {
@@ -207,7 +209,7 @@ export function ChartRowCardContent({
                     >
                       Download
                     </span>
-                    <Download data={column.value} isPublic={isPublic} />
+                    <Download data={column.value} pageId={pageId} chartId={column.id} isPublic={isPublic} />
                   </TabsContent>
                   {!showAbout && noRelatedLinks ? null : (
                     <TabsContent

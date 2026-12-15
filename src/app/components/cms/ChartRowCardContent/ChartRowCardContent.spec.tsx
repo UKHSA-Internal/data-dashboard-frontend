@@ -88,7 +88,7 @@ describe('ChartRowCardContent', () => {
       ],
     }
 
-    render(<ChartRowCardContent value={mockValue} />)
+    render(<ChartRowCardContent value={mockValue} pageId={1} />)
 
     expect(screen.getAllByRole('article')).toHaveLength(1)
 
@@ -140,7 +140,7 @@ describe('ChartRowCardContent', () => {
     }
     const isPublic = true
 
-    render(<ChartRowCardContent value={mockValue} isPublic={isPublic} />)
+    render(<ChartRowCardContent value={mockValue} pageId={1} isPublic={isPublic} />)
 
     expect(screen.getAllByRole('article')).toHaveLength(1)
 
@@ -193,7 +193,14 @@ describe('ChartRowCardContent', () => {
     const isPublic = false
     const mockdataClassification = 'official_sensitive'
 
-    render(<ChartRowCardContent value={mockValue} isPublic={isPublic} dataClassification={mockdataClassification} />)
+    render(
+      <ChartRowCardContent
+        value={mockValue}
+        pageId={1}
+        isPublic={isPublic}
+        dataClassification={mockdataClassification}
+      />
+    )
 
     expect(screen.getAllByRole('article')).toHaveLength(1)
 
@@ -244,7 +251,7 @@ describe('ChartRowCardContent', () => {
       ],
     }
 
-    render(<ChartRowCardContent value={mockValue} />)
+    render(<ChartRowCardContent value={mockValue} pageId={1} />)
     const article = screen.getByRole('article', { name: 'Chart heading 1' })
     expect(article.parentElement).toHaveClass('lg:w-full')
   })
@@ -275,7 +282,7 @@ describe('ChartRowCardContent', () => {
       ],
     }
 
-    render(<ChartRowCardContent value={mockValue} />)
+    render(<ChartRowCardContent value={mockValue} pageId={1} />)
     const article1 = screen.getByRole('article', { name: 'Chart heading 1' })
     const article2 = screen.getByRole('article', { name: 'Chart heading 2' })
     expect(article1.parentElement).toHaveClass('lg:w-1/2')
