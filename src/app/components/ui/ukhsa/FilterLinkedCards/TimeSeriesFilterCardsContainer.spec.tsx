@@ -57,6 +57,7 @@ type GlobalFiltersState = ReturnType<typeof useGlobalFilters>['state']
 
 const createMockGlobalFiltersState = (overrides: Partial<GlobalFiltersState> = {}) => ({
   state: {
+    pageId: 1,
     timePeriods: mockTimePeriods,
     geographyFilters: { geography_types: [] },
     thresholdFilters: { label: 'Thresholds', thresholds: [] },
