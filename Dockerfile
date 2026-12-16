@@ -28,7 +28,7 @@ RUN mkdir -p .next/cache/fetch-cache/
 
 # Only copy what is required to run the built app.
 # Runtime stage (distroless, root pinned by digest)
-FROM gcr.io/distroless/nodejs22@sha256:af2e7dd3017037b3ba73238b818c7273f3b4349c005f8bd1454b78d580fe7e37 AS runner
+FROM gcr.io/distroless/nodejs22@sha256:18cfb30cddc42315df630272b093422e18cc692168fc5c0d46b201a1735c250b AS runner
 
 WORKDIR /app
 
