@@ -92,7 +92,8 @@ export function DownloadForm({
       }
       const res = await fetch(formAction, {
         method: 'post',
-        body: formData,
+        // URL-encoded is far more compact than multipart (no boundaries or per-field headers)
+        body: new URLSearchParams(formData as unknown as Record<string, string>),
         headers,
       })
 

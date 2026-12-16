@@ -439,7 +439,8 @@ describe('DownloadForm (dual category)', () => {
 
     const [, request] = jest.mocked(fetch).mock.calls[0]
     expect(new Headers(request?.headers).get('X-UHD-AUTH')).toBe('Bearer test-token')
-    expect((request?.body as FormData).get('is_public')).toBe('false')
+    expect(request?.body).toBeInstanceOf(URLSearchParams)
+    expect((request?.body as URLSearchParams).get('is_public')).toBe('false')
   })
 
   test('redirects to the error page instead of downloading a redirected HTML response', async () => {
