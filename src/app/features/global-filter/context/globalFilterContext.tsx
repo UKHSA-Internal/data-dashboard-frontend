@@ -44,10 +44,12 @@ export interface FilterOption {
 export interface GlobalFilterProviderProps {
   children: ReactNode
   filters: InitialGlobalFilterState
+  pageId: number
   isPublic?: boolean
 }
 
 export interface GlobalFilterState extends InitialGlobalFilterState {
+  pageId: number
   selectedTimePeriod: TimePeriod | null
   selectedFilters: FilterOption[]
   selectedGeographyFilters: GeographiesSchema | null
@@ -87,7 +89,7 @@ export interface GlobalFilterContextValue {
 export const GlobalFilterContext = createContext<GlobalFilterContextValue | null>(null)
 
 //global filter Provider
-export const GlobalFilterProvider = ({ children, filters, isPublic }: GlobalFilterProviderProps) => {
+export const GlobalFilterProvider = ({ children, filters, pageId, isPublic }: GlobalFilterProviderProps) => {
   const [selectedTimePeriod, setSelectedTimePeriod] = useState<TimePeriod | null>(null)
   const [selectedFilters, setSelectedFilters] = useState<FilterOption[]>([])
   const [geographyAreas, setGeographyAreas] = useState<Map<string, GeographiesSchema>>(new Map())
@@ -190,6 +192,7 @@ export const GlobalFilterProvider = ({ children, filters, isPublic }: GlobalFilt
 
   const state: GlobalFilterState = {
     ...filters,
+    pageId,
     selectedTimePeriod,
     selectedFilters,
     geographyAreas,

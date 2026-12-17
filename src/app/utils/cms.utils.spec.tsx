@@ -82,11 +82,11 @@ jest.mock('@/app/i18n', () => ({
 
 describe('Displaying a section from the cms home page', () => {
   test('renders a heading that links to the topic page', async () => {
-    render(await renderSection([], mockSectionWithLink, true, true))
+    render(await renderSection([], mockSectionWithLink, 1, true, true))
     expect(screen.getByRole('heading', { level: 2, name: 'COVID-19' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'COVID-19' })).toHaveAttribute('href', '/topics/covid-19')
 
-    render(await renderSection([], mockSectionWithLongHeading, true, true))
+    render(await renderSection([], mockSectionWithLongHeading, 1, true, true))
     expect(screen.getByRole('heading', { level: 2, name: 'Other respiratory viruses' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Other respiratory viruses' })).toHaveAttribute(
       'href',
@@ -95,12 +95,12 @@ describe('Displaying a section from the cms home page', () => {
   })
 
   test('renders a heading with no link', async () => {
-    render(await renderSection([], mockSectionNoLink, true, true))
+    render(await renderSection([], mockSectionNoLink, 1, true, true))
     expect(screen.getByRole('heading', { level: 2, name: 'COVID-19' })).toBeInTheDocument()
   })
 
   test('renders a card', async () => {
-    render(await renderSection([], mockSectionWithCard, true, true, undefined))
+    render(await renderSection([], mockSectionWithCard, 1, true, true, undefined))
     expect(screen.getByText('This is some cms content')).toBeInTheDocument()
   })
 
@@ -148,7 +148,7 @@ describe('Displaying a section from the cms home page', () => {
       },
     }
 
-    render(await renderSection([], sectionWithFooter, true, true))
+    render(await renderSection([], sectionWithFooter, 1, true, true))
 
     expect(screen.getByRole('link', { name: 'Visit external site' })).toHaveAttribute('href', 'https://example.com')
     expect(screen.getByRole('link', { name: 'View topic' })).toHaveAttribute('href', '/topics/covid-19')
@@ -165,7 +165,7 @@ describe('ChartRowCard', () => {
   test('wraps chart row cards in suspense when auth is enabled and page is not public', () => {
     mockAuthEnabled = true
 
-    render(renderCard('Test heading', [], mockChartRowCardWithSingleChartCard, true, false, undefined))
+    render(renderCard('Test heading', [], mockChartRowCardWithSingleChartCard, 1, true, false, undefined))
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading chart')
   })
@@ -180,14 +180,14 @@ describe('renderCard function', () => {
       value: { body: 'Test content' },
     }
 
-    render(renderCard('Test heading', [], textCard, true, true, undefined))
+    render(renderCard('Test heading', [], textCard, 1, true, true, undefined))
     expect(screen.getByText('Test content')).toBeInTheDocument()
   })
 
   test('if more than 3 cards are provided then expect "Show More" link to be present', () => {
     const mockGetShowMoreURL = getShowMoreURL as jest.MockedFunction<typeof getShowMoreURL>
     mockGetShowMoreURL.mockImplementation((_, heading) => `/mock-url/${heading}`)
-    render(renderCard('', [], mockChartCardSectionWithSixCards, true, true, undefined))
+    render(renderCard('', [], mockChartCardSectionWithSixCards, 1, true, true, undefined))
     const showMoreButton = screen.getByText('Show More').closest('a')
     expect(showMoreButton).toBeInTheDocument()
   })

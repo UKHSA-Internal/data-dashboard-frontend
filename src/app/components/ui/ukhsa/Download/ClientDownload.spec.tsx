@@ -2,12 +2,20 @@ import { waitFor } from '@testing-library/dom'
 
 import { DataFilter, TimePeriod } from '@/api/models/cms/Page/GlobalFilter'
 import { getTables } from '@/api/requests/tables/getTables'
+import { useGlobalFilters } from '@/app/features/global-filter/context/globalFilterContext'
 import { mockGeography, mockTimePeriods, render, screen } from '@/config/test-utils'
 
 import { ClientDownload } from './ClientDownload'
 
 jest.mock('@/api/requests/tables/getTables')
 const getTablesMock = jest.mocked(getTables)
+
+jest.mock('@/app/features/global-filter/context/globalFilterContext', () => ({
+  ...jest.requireActual('@/app/features/global-filter/context/globalFilterContext'),
+  useGlobalFilters: jest.fn(),
+}))
+const mockUseGlobalFilters = useGlobalFilters as jest.MockedFunction<typeof useGlobalFilters>
+mockUseGlobalFilters.mockReturnValue({ state: { pageId: 1 } as any, actions: {} as any })
 
 jest.mock('@/app/components/ui/ukhsa/ClientInformationCard/ClientInformationCard', () => ({
   __esModule: true,

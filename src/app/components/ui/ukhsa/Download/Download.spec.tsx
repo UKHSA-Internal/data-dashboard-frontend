@@ -48,6 +48,8 @@ getTableMock.mockResolvedValue({
 })
 
 const props: ComponentProps<typeof Download> = {
+  pageId: 1,
+  chartId: '123',
   data: {
     chart: [
       {
@@ -132,6 +134,8 @@ test('Fallback message with escaped characters', async () => {
 
 describe('Dual category download', () => {
   const dualCategoryProps: ComponentProps<typeof Download> = {
+    pageId: 1,
+    chartId: 'col-1',
     data: {
       title: 'Dual Category Chart',
       body: 'Chart body',

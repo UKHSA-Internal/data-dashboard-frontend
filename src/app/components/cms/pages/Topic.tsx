@@ -39,6 +39,7 @@ export default async function TopicPage({
   const { t } = await getServerTranslation('common')
 
   const {
+    id: pageId,
     title,
     body,
     page_description: description,
@@ -113,7 +114,7 @@ export default async function TopicPage({
                 </>
               )}
 
-              <GlobalFilterProvider filters={extractedGlobalFilterContent} isPublic={isPublic}>
+              <GlobalFilterProvider filters={extractedGlobalFilterContent} isPublic={isPublic} pageId={pageId}>
                 <PageSectionWithContents>
                   {body.map(({ id, value }) =>
                     value.content.some((content) => content.type === 'global_filter_card') ? (
@@ -121,7 +122,7 @@ export default async function TopicPage({
                     ) : (
                       <PageSection key={id} heading={value.heading}>
                         {value.content.map((item) =>
-                          renderCard(value.heading, [], item, true, isPublic, pageClassification)
+                          renderCard(value.heading, [], item, pageId, true, isPublic, pageClassification)
                         )}
                       </PageSection>
                     )

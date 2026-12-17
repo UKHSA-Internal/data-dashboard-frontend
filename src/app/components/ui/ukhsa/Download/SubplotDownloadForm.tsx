@@ -8,18 +8,31 @@ import { useTranslation } from 'react-i18next'
 
 import { getAuthToken } from '@/api/utils/api.utils'
 import { downloadFile } from '@/app/utils/download.utils'
+import { MetricValueRange } from '@/app/utils/threshold.utils'
 import { subplotChartExportApiRoutePath } from '@/config/constants'
 interface SubplotDownloadFormProps {
-  chart: Record<string, unknown>
-  xAxis: string
+  pageId: number
+  dataFilterIds: string[]
+  geographyType: string
+  geography: string
+  timePeriodId: string
+  metricValueRanges?: MetricValueRange[]
+  targetThreshold?: string
+  targetThresholdLabel?: string
   tagManagerEventId: string | null
   isPublic?: boolean
   authEnabled?: boolean
 }
 
 export function SubplotDownloadForm({
-  chart,
-  xAxis,
+  pageId,
+  dataFilterIds,
+  geographyType,
+  geography,
+  timePeriodId,
+  metricValueRanges,
+  targetThreshold,
+  targetThresholdLabel,
   tagManagerEventId,
   isPublic = true,
   authEnabled,
@@ -54,7 +67,8 @@ export function SubplotDownloadForm({
       }
       const res = await fetch(subplotChartExportApiRoutePath as string, {
         method: 'POST',
-        body: formData,
+        // URL-encoded is far more compact than multipart (no boundaries or per-field headers)
+        body: new URLSearchParams(formData as unknown as Record<string, string>),
         headers,
       })
 
@@ -134,23 +148,42 @@ export function SubplotDownloadForm({
               </p>
             </div>
           )}
-          {xAxis && <input type="hidden" name="x_axis" value={xAxis} data-testid="download-x-axis" />}
-
-          {chart && (
-            <>
-              <input
-                type="hidden"
-                name="chart_parameters"
-                value={JSON.stringify(chart.chart_parameters)}
-                data-testid="download-form-chart_parameters"
-              />
-              <input
-                type="hidden"
-                name="subplots"
-                value={JSON.stringify(chart.subplots)}
-                data-testid="download-form-subplots"
-              />
-            </>
+          <input type="hidden" name="page_id" value={pageId} data-testid="download-form-page-id" />
+          {dataFilterIds.map((id) => (
+            <input
+              key={id}
+              type="hidden"
+              name="data_filter_ids"
+              value={id}
+              data-testid="download-form-data-filter-ids"
+            />
+          ))}
+          <input type="hidden" name="geography_type" value={geographyType} data-testid="download-form-geography-type" />
+          <input type="hidden" name="geography" value={geography} data-testid="download-form-geography" />
+          <input type="hidden" name="time_period_id" value={timePeriodId} data-testid="download-form-time-period-id" />
+          {metricValueRanges && (
+            <input
+              type="hidden"
+              name="metric_value_ranges"
+              value={JSON.stringify(metricValueRanges)}
+              data-testid="download-form-metric-value-ranges"
+            />
+          )}
+          {targetThreshold && (
+            <input
+              type="hidden"
+              name="target_threshold"
+              value={targetThreshold}
+              data-testid="download-form-target-threshold"
+            />
+          )}
+          {targetThresholdLabel && (
+            <input
+              type="hidden"
+              name="target_threshold_label"
+              value={targetThresholdLabel}
+              data-testid="download-form-target-threshold-label"
+            />
           )}
         </fieldset>
         <div className="flex gap-2">
