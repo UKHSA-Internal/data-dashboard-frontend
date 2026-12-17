@@ -45,7 +45,8 @@ export async function POST(req: NextRequest) {
     const staticMatch = findStaticChartPlotById(pageBody, chartId)
 
     if (staticMatch) {
-      resolvedXAxis = resolvedXAxis ?? staticMatch.xAxis
+      // CMS uses an empty string to represent "no x-axis"; normalise to null for the downloads schema
+      resolvedXAxis = resolvedXAxis || staticMatch.xAxis || null
       plots.push({
         ...staticMatch.plot,
         geography_type: geographyType ?? staticMatch.plot.geography_type,
@@ -90,7 +91,7 @@ export async function POST(req: NextRequest) {
   const params = requestSchema.safeParse({
     is_public: body.get('is_public') === 'true',
     file_format: body.get('file_format'),
-    x_axis: body.get('x_axis') || resolvedXAxis,
+    x_axis: body.get('x_axis') || resolvedXAxis || null,
     confidence_intervals: confidenceIntervals,
     plots,
   })

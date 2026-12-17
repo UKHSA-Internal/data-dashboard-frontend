@@ -27,7 +27,7 @@ const mockPlot = {
   geography_type: 'Nation',
 }
 
-const makePageBody = (plots: Array<{ id: string; value: typeof mockPlot }>) => [
+const makePageBody = (plots: Array<{ id: string; value: typeof mockPlot }>, xAxis: string | null = null) => [
   {
     id: 'section-1',
     type: 'section',
@@ -43,7 +43,7 @@ const makePageBody = (plots: Array<{ id: string; value: typeof mockPlot }>) => [
                 id: 'col-1',
                 type: 'chart_card',
                 value: {
-                  x_axis: null,
+                  x_axis: xAxis,
                   chart: plots.map(({ id, value }) => ({ id, type: 'plot', value })),
                 },
               },
@@ -338,5 +338,40 @@ describe('POST /api/download/chart', () => {
     expect(res.status).toBe(200)
     expect(res.headers.get('content-type')).toEqual('text/csv')
     expect(await res.text()).toEqual(downloadsCsvFixture)
+  })
+
+  test('Treats an empty CMS x_axis as null', async () => {
+    getPageMock.mockResolvedValue({
+      success: true,
+      data: { id: 42, body: makePageBody([{ id: '123', value: mockPlot }], '') },
+    } as any)
+
+    const formData = new FormData()
+    formData.set('is_public', 'true')
+    formData.set('file_format', 'csv')
+    formData.set('page_id', '42')
+    formData.set('chart_ids', '123')
+
+    const req = mockRequest(formData)
+
+    jest.mocked(client).mockResolvedValueOnce({
+      data: downloadsCsvFixture,
+      status: 200,
+    })
+
+    const res = await POST(req)
+
+    expect(client).toHaveBeenCalledWith('downloads/v2', {
+      body: {
+        is_public: true,
+        file_format: 'csv',
+        x_axis: null,
+        confidence_intervals: false,
+        plots: [mockPlot],
+      },
+      headers: undefined,
+    })
+    expect(logger.error).not.toHaveBeenCalled()
+    expect(res.status).toBe(200)
   })
 })
