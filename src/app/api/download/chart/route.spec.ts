@@ -188,7 +188,7 @@ describe('POST /api/download/chart', () => {
 
     const res = await POST(req)
 
-    expect(res.headers.get('content-type')).toEqual(null)
+    expect(res.headers.get('content-type')).toBeNull()
     expect(logger.error).toHaveBeenCalledWith('Download Chart request missing page_id or chart_ids')
     expect(res.status).toBe(301)
   })
@@ -219,7 +219,7 @@ describe('POST /api/download/chart', () => {
 
     const res = await POST(req)
 
-    expect(res.headers.get('content-type')).toEqual(null)
+    expect(res.headers.get('content-type')).toBeNull()
     expect(logger.error).toHaveBeenCalledWith('Download Chart could not resolve chart id unknown-chart-id on page 42')
     expect(res.status).toBe(301)
   })
