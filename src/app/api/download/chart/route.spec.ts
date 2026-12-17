@@ -447,7 +447,7 @@ describe('POST /api/download/chart', () => {
     expect(logger.error).toHaveBeenCalledWith(
       'Download Chart missing geography selection for chart id data-filter-1 on page 42'
     )
-    expect(res.headers.get('content-type')).toEqual(null)
+    expect(res.headers.get('content-type')).toBeNull()
     expect(res.status).toBe(301)
   })
 })
