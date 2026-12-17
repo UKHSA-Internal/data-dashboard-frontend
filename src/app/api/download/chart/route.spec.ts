@@ -374,4 +374,80 @@ describe('POST /api/download/chart', () => {
     expect(logger.error).not.toHaveBeenCalled()
     expect(res.status).toBe(200)
   })
+
+  test('Returns status 301 when a data filter chart is requested without a geography selection', async () => {
+    const param = (value: string) => ({ label: value, value })
+
+    getPageMock.mockResolvedValue({
+      success: true,
+      data: {
+        id: 42,
+        body: [
+          {
+            id: 'section-1',
+            type: 'section',
+            value: {
+              heading: 'Section',
+              content: [
+                {
+                  id: 'global-filter-1',
+                  type: 'global_filter_card',
+                  value: {
+                    rows: [
+                      {
+                        value: {
+                          filters: [
+                            {
+                              type: 'data_filters',
+                              value: {
+                                data_filters: [
+                                  {
+                                    id: 'data-filter-1',
+                                    value: {
+                                      parameters: {
+                                        theme: param('immunisation'),
+                                        sub_theme: param('childhood-vaccines'),
+                                        topic: param('MMR1'),
+                                        metric: param('MMR1_coverage_coverageByYear'),
+                                        stratum: param('default'),
+                                        age: param('24m'),
+                                        sex: param('all'),
+                                      },
+                                    },
+                                  },
+                                ],
+                              },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+              footer: [],
+              page_link: null,
+            },
+          },
+        ],
+      },
+    } as any)
+
+    const formData = new FormData()
+    formData.set('is_public', 'true')
+    formData.set('file_format', 'csv')
+    formData.set('page_id', '42')
+    formData.set('chart_ids', 'data-filter-1')
+
+    const req = mockRequest(formData)
+
+    const res = await POST(req)
+
+    expect(client).not.toHaveBeenCalled()
+    expect(logger.error).toHaveBeenCalledWith(
+      'Download Chart missing geography selection for chart id data-filter-1 on page 42'
+    )
+    expect(res.headers.get('content-type')).toEqual(null)
+    expect(res.status).toBe(301)
+  })
 })

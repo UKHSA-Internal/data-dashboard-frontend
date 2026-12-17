@@ -8,6 +8,75 @@ import { serializeJsonDownload } from '@/app/utils/download.utils'
 import { getMinMaxFullDate } from '@/app/utils/time-period.utils'
 import { logger } from '@/lib/logger'
 
+type PageBody = PageResponse<PageType.Topic>['body']
+type GlobalFilters = ReturnType<typeof resolveGlobalFilters>
+
+interface PlotContext {
+  pageId: number
+  pageBody: PageBody
+  globalFilters: GlobalFilters
+  geographyType: string | null
+  geography: string | null
+}
+
+interface ResolvedPlot {
+  plot: Record<string, unknown>
+  xAxis: string | null
+}
+
+const getNonEmptyString = (body: FormData, key: string): string | null => {
+  const value = body.get(key)
+  return typeof value === 'string' && value ? value : null
+}
+
+function resolvePlot(chartId: string, ctx: PlotContext): ResolvedPlot | null {
+  const { pageId, pageBody, globalFilters, geographyType, geography } = ctx
+
+  const staticMatch = findStaticChartPlotById(pageBody, chartId)
+  if (staticMatch) {
+    return {
+      // CMS uses an empty string to represent "no x-axis"; normalise to null for the downloads schema
+      xAxis: staticMatch.xAxis || null,
+      plot: {
+        ...staticMatch.plot,
+        geography_type: geographyType ?? staticMatch.plot.geography_type,
+        geography: geography ?? staticMatch.plot.geography,
+      },
+    }
+  }
+
+  const dataFilter = findDataFilterById(globalFilters?.dataFilters?.data_filters, chartId)
+  if (!dataFilter) {
+    logger.error(`Download Chart could not resolve chart id ${chartId} on page ${pageId}`)
+    return null
+  }
+
+  if (!geographyType || !geography) {
+    logger.error(`Download Chart missing geography selection for chart id ${chartId} on page ${pageId}`)
+    return null
+  }
+
+  const { date_from, date_to } = getMinMaxFullDate(globalFilters?.timePeriods ?? [])
+  const { theme, sub_theme, topic, metric, stratum, age, sex } = dataFilter.value.parameters
+
+  return {
+    xAxis: null,
+    plot: {
+      theme: theme.value,
+      sub_theme: sub_theme.value,
+      topic: topic.value,
+      metric: metric.value,
+      stratum: stratum.value,
+      age: age.value,
+      sex: sex.value,
+      geography_type: geographyType,
+      geography,
+      date_from,
+      date_to,
+    },
+  }
+}
+
 export async function POST(req: NextRequest) {
   const url = new URL(req.headers.get('origin') || '')
   url.pathname = '/error'
@@ -17,11 +86,6 @@ export async function POST(req: NextRequest) {
 
   const pageId = Number(body.get('page_id'))
   const chartIds = body.getAll('chart_ids').filter((value): value is string => typeof value === 'string')
-  const geographyTypeOverride = body.get('geography_type')
-  const geographyOverride = body.get('geography')
-  const geographyType =
-    typeof geographyTypeOverride === 'string' && geographyTypeOverride ? geographyTypeOverride : null
-  const geography = typeof geographyOverride === 'string' && geographyOverride ? geographyOverride : null
 
   if (!pageId || chartIds.length === 0) {
     logger.error('Download Chart request missing page_id or chart_ids')
@@ -36,63 +100,30 @@ export async function POST(req: NextRequest) {
   }
 
   const pageBody = (page.data as PageResponse<PageType.Topic>).body
-  const globalFilters = resolveGlobalFilters(pageBody)
+  const ctx: PlotContext = {
+    pageId,
+    pageBody,
+    globalFilters: resolveGlobalFilters(pageBody),
+    geographyType: getNonEmptyString(body, 'geography_type'),
+    geography: getNonEmptyString(body, 'geography'),
+  }
 
   const plots: Array<Record<string, unknown>> = []
   let resolvedXAxis: string | null = null
 
   for (const chartId of chartIds) {
-    const staticMatch = findStaticChartPlotById(pageBody, chartId)
+    const resolved = resolvePlot(chartId, ctx)
+    if (!resolved) return NextResponse.redirect(url, 301)
 
-    if (staticMatch) {
-      // CMS uses an empty string to represent "no x-axis"; normalise to null for the downloads schema
-      resolvedXAxis = resolvedXAxis || staticMatch.xAxis || null
-      plots.push({
-        ...staticMatch.plot,
-        geography_type: geographyType ?? staticMatch.plot.geography_type,
-        geography: geography ?? staticMatch.plot.geography,
-      })
-      continue
-    }
-
-    const dataFilter = findDataFilterById(globalFilters?.dataFilters?.data_filters, chartId)
-
-    if (!dataFilter) {
-      logger.error(`Download Chart could not resolve chart id ${chartId} on page ${pageId}`)
-      return NextResponse.redirect(url, 301)
-    }
-
-    if (!geographyType || !geography) {
-      logger.error(`Download Chart missing geography selection for chart id ${chartId} on page ${pageId}`)
-      return NextResponse.redirect(url, 301)
-    }
-
-    const { date_from, date_to } = getMinMaxFullDate(globalFilters?.timePeriods ?? [])
-    const { theme, sub_theme, topic, metric, stratum, age, sex } = dataFilter.value.parameters
-
-    plots.push({
-      theme: theme.value,
-      sub_theme: sub_theme.value,
-      topic: topic.value,
-      metric: metric.value,
-      stratum: stratum.value,
-      age: age.value,
-      sex: sex.value,
-      geography_type: geographyType,
-      geography,
-      date_from,
-      date_to,
-    })
+    resolvedXAxis = resolvedXAxis || resolved.xAxis
+    plots.push(resolved.plot)
   }
-
-  const confidenceIntervalsValue = body.get('confidence_intervals')
-  const confidenceIntervals = confidenceIntervalsValue === 'true'
 
   const params = requestSchema.safeParse({
     is_public: body.get('is_public') === 'true',
     file_format: body.get('file_format'),
     x_axis: body.get('x_axis') || resolvedXAxis || null,
-    confidence_intervals: confidenceIntervals,
+    confidence_intervals: body.get('confidence_intervals') === 'true',
     plots,
   })
 
