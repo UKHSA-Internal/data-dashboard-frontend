@@ -88,6 +88,7 @@ const WithTopicData = SharedPageData.extend({
   selected_topics: z.array(Topics).or(fallback([])),
   related_links: RelatedLinks,
   related_links_layout: RelatedLinksLayout.or(fallback<RelatedLinksLayout>('Sidebar')),
+  accreditation_badge: z.string().nullable().optional(),
   selected_themes: z.array(Theme).or(fallback([])).optional(),
   selected_sub_themes: z.array(SubTheme).or(fallback([])).optional(),
 })
@@ -178,6 +179,8 @@ const WithMetricsChildData = SharedPageData.extend({
   // metrics child pages can be public or non-public
   is_public: z.boolean(),
   page_classification: DataClassification.or(fallback(undefined)).optional(),
+  selected_theme: Theme.or(fallback(undefined)).optional(),
+  selected_sub_theme: SubTheme.or(fallback(undefined)).optional(),
 })
 
 const WithAcknowledgementData = SharedPageData.omit({

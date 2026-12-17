@@ -169,16 +169,27 @@ test.describe('Childhood vaccinations page', () => {
       await coverPage.removeSelectedFilterItem('MMR1 (2 years)')
       await coverPage.hasSelectedFiltersCount(0)
     })
-    await test.step('can hide filters', async () => {
-      await coverPage.hideFilters()
-      await coverPage.hasHiddenFilters()
+    await test.step('selected filters container has static positioning', async () => {
+      await coverPage.scrollToFilter()
+      await coverPage.hasStaticSelectedFilters()
+      await coverPage.hasNoBackToFilter()
     })
-    await test.step('can show filters again', async () => {
-      await coverPage.showFilters()
-      await coverPage.hasVisibleFilters()
+    await test.step('displays back to filter when scrolling past the filter', async () => {
+      await coverPage.scrollPastFilter()
+      await coverPage.hasBackToFilter()
     })
-    await test.step('selected filters container has sticky positioning', async () => {
-      await coverPage.hasStickySelectedFilters()
+    await test.step('can return to the filter using the anchor', async () => {
+      await coverPage.clickBackToFilter()
+      await coverPage.hasStaticSelectedFilters()
+      await coverPage.hasNoBackToFilter()
+    })
+    await test.step('displays back to filter again when scrolling down', async () => {
+      await coverPage.scrollPastFilter()
+      await coverPage.hasBackToFilter()
+    })
+    await test.step('hides back to filter when manually scrolling back', async () => {
+      await coverPage.scrollToFilter()
+      await coverPage.hasNoBackToFilter()
     })
   })
 })

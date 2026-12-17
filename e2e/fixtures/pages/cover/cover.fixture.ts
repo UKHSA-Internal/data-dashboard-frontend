@@ -80,7 +80,6 @@ export class CoverPage {
   async hasSelectedFiltersSection() {
     await expect(this.page.getByRole('heading', { name: /Selected filters/i, level: 2 })).toBeVisible()
     await expect(this.page.getByRole('button', { name: /Clear filter selection/i })).toBeVisible()
-    await expect(this.page.getByText(/Hide filters/i)).toBeVisible()
   }
 
   async hasMobileSelectedFiltersSection() {
@@ -130,27 +129,34 @@ export class CoverPage {
     await this.page.getByTestId('selected-filters-list').getByRole('button', { name: itemName, exact: true }).click()
   }
 
-  async hideFilters() {
-    await this.page.getByRole('link', { name: /Hide filters/i }).click()
+  // --- Static Filter Tests ---
+  async hasStaticSelectedFilters() {
+    const filter = this.page.getByTestId('ukhsa-static-filter')
+    await expect(filter).toHaveCSS('position', 'static')
+    await expect(filter).toBeInViewport()
   }
 
-  async showFilters() {
-    await this.page.getByRole('link', { name: /Show filters/i }).click()
+  async scrollPastFilter() {
+    await this.page.getByTestId('ukhsa-static-filter').evaluate((filter) => {
+      window.scrollBy(0, filter.getBoundingClientRect().bottom + 100)
+    })
   }
 
-  async hasHiddenFilters() {
-    await expect(this.page.getByText('Show filters')).toBeVisible()
-    await expect(this.page.getByTestId('ukhsa-static-filter').locator('> div')).toHaveClass(/h-0 m-0 overflow-hidden/)
+  async scrollToFilter() {
+    await this.page.getByTestId('ukhsa-static-filter').scrollIntoViewIfNeeded()
   }
 
-  async hasVisibleFilters() {
-    await expect(this.page.getByText('Hide filters')).toBeVisible()
-    await expect(this.page.getByRole('heading', { name: `Selected filters (0)`, level: 2 })).toBeVisible()
+  async hasBackToFilter() {
+    await expect(this.page.getByRole('link', { name: /Back to filter/i })).toBeVisible()
+    await expect(this.page.getByRole('link', { name: /Back to filter/i })).toBeInViewport()
   }
 
-  async hasStickySelectedFilters() {
-    const selectedFilters = this.page.getByTestId('ukhsa-static-filter')
-    await expect(selectedFilters).toHaveCSS('position', 'sticky')
+  async hasNoBackToFilter() {
+    await expect(this.page.getByRole('link', { name: /Back to filter/i })).toBeHidden()
+  }
+
+  async clickBackToFilter() {
+    await this.page.getByRole('link', { name: /Back to filter/i }).click()
   }
 
   // --- Map Loading Tests ---

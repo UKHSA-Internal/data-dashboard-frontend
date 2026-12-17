@@ -50,6 +50,7 @@ export default async function TopicPage({
     active_announcements: activeAnnouncements,
     is_public: isPublic,
     page_classification: pageClassification,
+    accreditation_badge: accreditationBadge,
     selected_themes: selectedThemes,
     selected_sub_themes: selectedSubThemes,
   } = await getPageBySlug<PageType.Topic>(slug, { type: PageType.Topic })
@@ -79,7 +80,7 @@ export default async function TopicPage({
       {authEnabled && isPublic === false && <ClassificationBanner size="large" level={pageClassification} />}
       <View>
         <>
-          {slug[1] === 'childhood-vaccinations' && (
+          {accreditationBadge !== '' && (
             <img
               className="float-right"
               src={'/assets/images/accredited-official-statistics-logo.svg'}
