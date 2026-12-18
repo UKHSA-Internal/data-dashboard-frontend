@@ -30,6 +30,7 @@ import {
   OtherRespiratoryVirusesPage,
   SitemapPage,
   SwitchboardPage,
+  TopicCard,
   WeatherHealthAlertsChildPage,
   WeatherHealthAlertsMapPage,
   WeatherHealthAlertsParentPage,
@@ -70,6 +71,7 @@ type Fixtures = {
   weatherHealthAlertsChildPage: WeatherHealthAlertsChildPage
   weatherHealthAlertsRegionPage: WeatherHealthAlertsRegionPage
   weatherHealthAlertsMapPage: WeatherHealthAlertsMapPage
+  topicCard: (name: string, isMobile?: boolean) => TopicCard
 }
 
 export class App {
@@ -313,12 +315,6 @@ export class App {
     for (const name of headings) {
       this.page.getByRole('heading', { name, level })
     }
-  }
-
-  async hasTopicCard({ name, description }: { name: string; description: string }) {
-    const card = this.page.getByRole('article', { name, exact: true })
-    await expect(card.getByRole('paragraph')).toContainText(description)
-    await expect(card.getByAltText(`Mocked alt text - Refer to tabular data.`)).toBeVisible()
   }
 
   async hasRelatedLinks() {
@@ -673,6 +669,9 @@ export const test = AuthSetupFixtures.extend<Fixtures>({
   },
   coverPage: async ({ page }, use) => {
     await use(new CoverPage(page))
+  },
+  topicCard: async ({ page, isMobile }, use) => {
+    await use((name: string) => new TopicCard(page, name, isMobile))
   },
 })
 

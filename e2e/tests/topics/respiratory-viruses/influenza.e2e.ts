@@ -49,39 +49,6 @@ test.describe('Influenza page', () => {
     await test.step('displays section headings', async () => {
       await app.hasSectionHeadings(['Healthcare', 'Testing'])
     })
-    await test.step('displays chart cards for "Healthcare"', async () => {
-      await app.hasTopicCard({
-        name: 'Line chart with overlaying line comparing hospital admission rates of patients admitted to hospital with Influenza',
-        description:
-          'Weekly admissions rates of patients admitted to hospital with Influenza as a weekly time series, shown as the rate per 100,000 people.',
-      })
-      await app.hasTopicCard({
-        name: 'Line chart comparing Influenza hospital admission rates by age',
-        description: 'Age breakdown of people admitted to hospital, shown as the rate per 100,000 people.',
-      })
-      await app.hasTopicCard({
-        name: 'Line chart with overlaying line comparing ICU admission rates of patients admitted to hospital with Influenza',
-        description:
-          'Weekly admissions rates of patients admitted to ICU with Influenza as a weekly time series, shown as the rate per 100,000 people.',
-      })
-      await app.hasTopicCard({
-        name: 'Line chart comparing Influenza ICU admission rates by age',
-        description: 'Age breakdown of people admitted to ICU, shown as the rate per 100,000 people.',
-      })
-    })
-    await test.step('displays chart cards for "Testing"', async () => {
-      7
-      await app.hasTopicCard({
-        name: 'Bar chart with overlaying line comparing positivity for Influenza tests',
-        description:
-          'Weekly admissions rates of patients admitted to hospital with Influenza as a weekly time series, shown as the rate per 100,000 people.',
-      })
-      await app.hasTopicCard({
-        name: 'Line chart comparing weekly positivity for Influenza tests by age',
-        description: 'Weekly time series of positivity for people testing positive for Influenza broken down by age.',
-      })
-    })
-
     await test.step('displays related links', async () => {
       await app.hasRelatedLinks()
     })
@@ -89,6 +56,86 @@ test.describe('Influenza page', () => {
       await app.hasBackToTop()
     })
   })
+
+  const influenzaCards = [
+    // Healthcare section
+    {
+      cardTitle:
+        'Line chart with overlaying line comparing hospital admission rates of patients admitted to hospital with Influenza',
+      body: 'Weekly admissions rates of patients admitted to hospital with Influenza as a weekly time series, shown as the rate per 100,000 people.',
+      datePrefix: 'Up to',
+      hasTabs: ['Chart', 'Tabular data', 'Download', 'About'],
+      hasActiveTab: 'Chart',
+      aboutText: 'Sample about text',
+    },
+    {
+      cardTitle: 'Line chart comparing Influenza hospital admission rates by age',
+      body: 'Age breakdown of people admitted to hospital, shown as the rate per 100,000 people.',
+      datePrefix: 'Alt date prefix',
+      hasTabs: ['Chart', 'Tabular data', 'Download', 'About'],
+      hasActiveTab: 'Chart',
+      aboutText: 'Alt about text',
+    },
+
+    // Testing section
+    {
+      cardTitle: 'Bar chart with overlaying line comparing positivity for Influenza tests',
+      body: 'Weekly admissions rates of patients admitted to hospital with Influenza as a weekly time series, shown as the rate per 100,000 people.',
+      datePrefix: 'Up to',
+      hasTabs: ['Chart', 'Tabular data', 'Download'],
+      hasActiveTab: 'Chart',
+    },
+  ]
+
+  influenzaCards.forEach(
+    ({
+      cardTitle,
+      body,
+      datePrefix,
+      hasTabs,
+      hasActiveTab,
+      aboutText,
+    }: {
+      cardTitle: string
+      body: string
+      datePrefix: string
+      hasTabs: string[]
+      hasActiveTab: string
+      aboutText?: string
+    }) => {
+      test(`Card content for "${cardTitle}"`, async ({ influenzaPage, topicCard, isMobile }) => {
+        const card = topicCard(cardTitle, isMobile)
+        await test.step('loads the page', async () => {
+          await influenzaPage.goto()
+        })
+        await test.step(`Has card content ${cardTitle}`, async () => {
+          await card.hasPrimaryContent({
+            body,
+            datePrefix,
+          })
+          await test.step('has all tabs', async () => {
+            await card.hasTabs(hasTabs)
+          })
+          await test.step('has active tab', async () => {
+            await card.hasActiveTab(hasActiveTab)
+          })
+          await test.step('has tabular data content', async () => {
+            await card.hasTabularDataTabContent()
+          })
+          await test.step('has download content', async () => {
+            await card.hasDownloadTabContent()
+          })
+          await test.step('has about content', async () => {
+            if (aboutText) {
+              await card.hasAboutTabContent({
+                aboutText,
+              })
+            }
+          })
+        })
+      })
+    }
+  )
 
   test('Area selection already chosen upon visiting the page', async ({ influenzaPage, app }) => {
     await test.step('loads the page', async () => {

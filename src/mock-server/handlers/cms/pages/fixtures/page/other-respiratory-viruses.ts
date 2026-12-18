@@ -93,8 +93,8 @@ export const otherRespiratoryVirusesPageMock: PageResponse<PageType.Topic> = {
                     title: 'Bar chart comparing RSV hospital admissions count by week',
                     body: 'Weekly admissions rates of patients admitted to hospital with RSV as a weekly time series.',
                     tag_manager_event_id: '',
-                    date_prefix: 'Up to',
-                    about: 'Sample about text',
+                    date_prefix: 'Up to alt',
+                    about: '',
                     x_axis: null,
                     y_axis: null,
                     chart: [
@@ -675,7 +675,7 @@ export const otherRespiratoryVirusesPageMock: PageResponse<PageType.Topic> = {
                     body: 'Weekly admissions rates of patients admitted to hospital with Rhinovirus as a weekly time series.',
                     tag_manager_event_id: '',
                     date_prefix: 'Up to',
-                    about: 'Sample about text',
+                    about: 'Alternative about text',
                     x_axis: null,
                     y_axis: null,
                     chart: [
@@ -711,7 +711,7 @@ export const otherRespiratoryVirusesPageMock: PageResponse<PageType.Topic> = {
                     body: 'Age breakdown of people testing positive for Rhinovirus per 100,000 people.',
                     tag_manager_event_id: '',
                     date_prefix: 'Up to',
-                    about: 'Sample about text',
+                    about: 'Alternative about text',
                     x_axis: null,
                     y_axis: null,
                     chart: [

@@ -104,7 +104,7 @@
       "mapLabel": "Map",
       "chartLabel": "Chart",
       "downloadLabel": "Download",
-      "tableLabel": "Tabular Data",
+      "tableLabel": "Tabular data",
       "aboutLabel": "About",
       "filterButtonLabel": "Select themes or topics to view",
       "selectLabel": "Choose display option for '{{tabGroupTitle}}' data"
