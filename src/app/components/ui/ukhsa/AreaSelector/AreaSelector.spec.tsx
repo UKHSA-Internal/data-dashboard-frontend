@@ -67,15 +67,15 @@ describe('AreaSelector', () => {
     }
   })
 
-  test('failing to fetch the area types hides the area selector', async () => {
+  test('failing to fetch the area types shows the empty-state message', async () => {
     jest.mocked(client).mockResolvedValue({
       data: null,
       status: 500,
     })
 
-    const { container } = render(await AreaSelector({ areaType: 'Nation', selectedTopics: ['COVID-19'] }))
+    render(await AreaSelector({ areaType: 'Nation', selectedTopics: ['COVID-19'] }))
 
     expect(logger.error).toHaveBeenCalledWith('Could not load area selector %s', expect.any(ZodError))
-    expect(container.firstChild).toBeNull()
+    expect(screen.getByText('No geography areas available')).toBeInTheDocument()
   })
 })
