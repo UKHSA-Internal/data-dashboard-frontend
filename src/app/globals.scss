@@ -415,3 +415,13 @@ input#search {
 @keyframes ellipsis {
   to { width: 40px; }
 }
+
+.ukhsa-border-right {
+  &:after {
+    content: '';
+    height: 20px;
+    border-right: 2px solid #fff;
+    display: inline-block;
+    margin: 0 6px 0px 6px;
+  }
+}
