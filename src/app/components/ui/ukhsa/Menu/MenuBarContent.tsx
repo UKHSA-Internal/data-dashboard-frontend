@@ -88,8 +88,8 @@ export function MenuBarContent({ items, isSignedIn, username }: MenuBarContentPr
           <span className="sr-only">{menuOpen ? 'Hide navigation menu' : 'Show navigation menu'}</span>
         </button>
         {isSignedIn && (
-          <div className="flex items-center gap-2">
-            <span className="ukhsa-border-right govuk-!-font-size-16 govuk-body-s items-right relative mb-0 flex border-none text-left font-normal text-white focus:text-black">
+          <div className="flex items-center">
+            <span className="ukhsa-border-right-mobile govuk-!-font-size-16 govuk-body-s items-right relative mb-0 flex border-none text-left font-normal text-white focus:text-black">
               {getInitials(username)}
             </span>
             <span className="govuk-visually-hidden">Signed in as {username}</span>
