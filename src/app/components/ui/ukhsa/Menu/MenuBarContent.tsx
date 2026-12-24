@@ -8,6 +8,7 @@ import { useClickAway } from 'react-use'
 import { serverSignOut } from '@/app/api/auth/auth.actions'
 import { useNavigationEvent } from '@/app/hooks/useNavigationEvent'
 import { clearAcknowledgementMarker } from '@/app/utils/acknowledgement.utils'
+import { getInitials } from '@/app/utils/auth.utils'
 
 interface MenuBarItem {
   type: 'link'
@@ -22,9 +23,10 @@ interface MenuBarItem {
 interface MenuBarContentProps {
   readonly items: ReadonlyArray<MenuBarItem>
   readonly isSignedIn: boolean
+  readonly username?: string
 }
 
-export function MenuBarContent({ items, isSignedIn }: MenuBarContentProps) {
+export function MenuBarContent({ items, isSignedIn, username }: MenuBarContentProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -53,6 +55,10 @@ export function MenuBarContent({ items, isSignedIn }: MenuBarContentProps) {
           ))}
           {isSignedIn && (
             <li className="govuk-!-margin-0 ml-auto">
+              <span className="govuk-link govuk-link--inverse govuk-link--no-visited-state govuk-!-font-size-16 ukhsa-border-right govuk-!-font-weight-bold inline-flex cursor-pointer items-center text-white no-underline hover:underline focus:text-black">
+                {getInitials(username)}
+              </span>
+              <span className="govuk-visually-hidden">Signed in as {username}</span>
               <button
                 type="button"
                 onClick={handleSignOut}
@@ -82,13 +88,19 @@ export function MenuBarContent({ items, isSignedIn }: MenuBarContentProps) {
           <span className="sr-only">{menuOpen ? 'Hide navigation menu' : 'Show navigation menu'}</span>
         </button>
         {isSignedIn && (
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="govuk-link govuk-link--inverse govuk-link--no-visited-state govuk-!-font-size-16 ukhsa-chevron-right inline-flex cursor-pointer items-center border-none p-0 text-white no-underline shadow-none hover:underline focus:text-black"
-          >
-            Sign out
-          </button>
+          <div className="flex items-center">
+            <span className="ukhsa-border-right-mobile govuk-!-font-size-16 govuk-body-s items-right relative mb-0 flex border-none text-left font-normal text-white focus:text-black">
+              {getInitials(username)}
+            </span>
+            <span className="govuk-visually-hidden">Signed in as {username}</span>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="govuk-link govuk-link--inverse govuk-link--no-visited-state govuk-!-font-size-16 ukhsa-chevron-right inline-flex cursor-pointer items-center border-none p-0 text-white no-underline shadow-none hover:underline focus:text-black"
+            >
+              Sign out
+            </button>
+          </div>
         )}
       </div>
 

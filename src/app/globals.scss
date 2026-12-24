@@ -415,3 +415,22 @@ input#search {
 @keyframes ellipsis {
   to { width: 40px; }
 }
+
+@mixin ukhsa-divider-after($margin-x) {
+  &::after {
+    content: '';
+    display: inline-block;
+    height: 20px;
+    margin: 0 $margin-x;
+    border-right: 1px solid #fff;
+    vertical-align: middle;
+  }
+}
+
+.ukhsa-border-right {
+  @include ukhsa-divider-after(18px);
+}
+
+.ukhsa-border-right-mobile {
+  @include ukhsa-divider-after(10px);
+}
