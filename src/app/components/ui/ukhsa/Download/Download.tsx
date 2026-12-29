@@ -10,6 +10,8 @@ import { DownloadForm } from './DownloadForm'
 
 interface DownloadProps {
   readonly data: ChartComponentData
+  readonly pageId: number
+  readonly chartId: string
   readonly isPublic?: boolean
 }
 
@@ -59,7 +61,7 @@ const getSingleCategoryDownloadData = (
   )
 }
 
-export async function Download({ data, isPublic }: DownloadProps) {
+export async function Download({ data, pageId, chartId, isPublic }: DownloadProps) {
   const pathname = await getPathname()
   const [areaType, areaName] = await getAreaSelector()
   const isDualCategory = isDualCategoryChartCardValue(data)
@@ -75,7 +77,9 @@ export async function Download({ data, isPublic }: DownloadProps) {
   if (isDualCategory) {
     return (
       <DownloadForm
+        pageId={pageId}
         dualCategoryData={data}
+        dualCategoryChartId={chartId}
         tagManagerEventId={data.tag_manager_event_id}
         isPublic={isPublic}
         authEnabled={authEnabled}
@@ -94,6 +98,7 @@ export async function Download({ data, isPublic }: DownloadProps) {
 
   return (
     <DownloadForm
+      pageId={pageId}
       chart={chart}
       xAxis={data.x_axis}
       tagManagerEventId={data.tag_manager_event_id}

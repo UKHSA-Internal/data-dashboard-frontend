@@ -6,6 +6,7 @@ import { GeographiesSchemaObject } from '@/api/requests/geographies/getGeographi
 import { getSubplotTables, Response } from '@/api/requests/tables/subplot/getSubplotTables'
 import ClientInformationCard from '@/app/components/ui/ukhsa/ClientInformationCard/ClientInformationCard'
 import { SubplotDownloadForm } from '@/app/components/ui/ukhsa/Download/SubplotDownloadForm'
+import { useGlobalFilters } from '@/app/features/global-filter/context/globalFilterContext'
 import { flattenGeographyObject, getGeographyColourSelection } from '@/app/utils/geography.utils'
 import { mapThresholdsToMetricValueRanges, MetricValueRange } from '@/app/utils/threshold.utils'
 
@@ -30,6 +31,9 @@ export function SubplotClientDownload({
   isPublic,
   authEnabled,
 }: SubplotClientDownloadProps) {
+  const {
+    state: { pageId },
+  } = useGlobalFilters()
   const [tableResponse, setTableResponse] = useState<{ success: boolean; data: Response } | null>(null)
   const [tableLoading, setTableLoading] = useState<boolean>(true)
   const [tableError, setTableError] = useState<string | null>(null)
@@ -127,40 +131,15 @@ export function SubplotClientDownload({
     if (selectedThresholds) {
       metricValueRanges = mapThresholdsToMetricValueRanges(selectedThresholds)
     }
-    const chart = {
-      chart_parameters: {
-        x_axis: x_axis,
-        y_axis: y_axis,
-        theme: theme,
-        sub_theme: sub_theme,
-        date_from: timePeriods[currentTimePeriodIndex].value.date_from,
-        date_to: timePeriods[currentTimePeriodIndex].value.date_to,
-        metric_value_ranges: metricValueRanges,
-      },
-      subplots: dataFilters.map((filter: DataFilter) => {
-        return {
-          subplot_title: filter.value.label,
-          subplot_parameters: {
-            topic: filter.value.parameters.topic.value,
-            metric: filter.value.parameters.metric.value,
-            stratum: filter.value.parameters.stratum.value,
-          },
-          plots: geographyRelations.map((geography) => {
-            return {
-              label: geography.name,
-              geography_type: geography.geography_type,
-              geography: geography.name,
-              line_colour: getGeographyColourSelection(geography.geography_type ?? '', geographyFilters),
-            }
-          }),
-        }
-      }),
-    }
 
     return (
       <SubplotDownloadForm
-        chart={chart}
-        xAxis={x_axis}
+        pageId={pageId}
+        dataFilterIds={dataFilters.map((filter) => filter.id)}
+        geographyType={geography.geography_type ?? ''}
+        geography={geography.name}
+        timePeriodId={timePeriods[currentTimePeriodIndex].id}
+        metricValueRanges={metricValueRanges}
         tagManagerEventId={null}
         isPublic={isPublic}
         authEnabled={authEnabled}

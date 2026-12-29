@@ -64,6 +64,7 @@ type GlobalFiltersState = ReturnType<typeof useGlobalFilters>['state']
 // Base state shared by every test, only pass the fields a given test cares about.
 const createMockGlobalFiltersState = (overrides: Partial<GlobalFiltersState> = {}) => ({
   state: {
+    pageId: 1,
     timePeriods: mockTimePeriods,
     geographyFilters: mockGeographyFilters,
     thresholdFilters: { label: 'Thresholds', thresholds: mockSelectedThresholds },

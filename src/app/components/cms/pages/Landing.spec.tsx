@@ -182,7 +182,19 @@ describe('LandingPage', () => {
     )
 
     expect(mockedRenderSection).toHaveBeenCalledTimes(landingBody.length)
-    expect(mockedRenderSection).toHaveBeenNthCalledWith(1, ['current-outbreaks'], landingBody[0], true)
-    expect(mockedRenderSection).toHaveBeenNthCalledWith(2, ['current-outbreaks'], landingBody[1], true)
+    expect(mockedRenderSection).toHaveBeenNthCalledWith(
+      1,
+      ['current-outbreaks'],
+      landingBody[0],
+      landingPageMock.id,
+      true
+    )
+    expect(mockedRenderSection).toHaveBeenNthCalledWith(
+      2,
+      ['current-outbreaks'],
+      landingBody[1],
+      landingPageMock.id,
+      true
+    )
   })
 })

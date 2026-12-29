@@ -2,12 +2,20 @@ import { waitFor } from '@testing-library/dom'
 
 import { TimePeriod } from '@/api/models/cms/Page/GlobalFilter'
 import { getSubplotTables } from '@/api/requests/tables/subplot/getSubplotTables'
+import { useGlobalFilters } from '@/app/features/global-filter/context/globalFilterContext'
 import { mockGeographyFilters, render } from '@/config/test-utils'
 
 import { SubplotClientDownload } from './SubplotClientDownload'
 
 jest.mock('@/api/requests/tables/subplot/getSubplotTables')
 const getSubplotTableMock = jest.mocked(getSubplotTables)
+
+jest.mock('@/app/features/global-filter/context/globalFilterContext', () => ({
+  ...jest.requireActual('@/app/features/global-filter/context/globalFilterContext'),
+  useGlobalFilters: jest.fn(),
+}))
+const mockUseGlobalFilters = useGlobalFilters as jest.MockedFunction<typeof useGlobalFilters>
+mockUseGlobalFilters.mockReturnValue({ state: { pageId: 1 } as any, actions: {} as any })
 
 const defaultUrl = new URL('http://localhost:8080')
 jest.mock('@/app/hooks/getPathname', () => ({ getPathname: jest.fn(() => defaultUrl.pathname) }))

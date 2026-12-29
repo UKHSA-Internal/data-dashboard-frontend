@@ -15,6 +15,7 @@ jest.mock('@/app/utils/download.utils')
 jest.mock('cross-fetch')
 
 const props: ComponentProps<typeof DownloadForm> = {
+  pageId: 1,
   chart: [
     {
       type: 'plot',
@@ -56,21 +57,8 @@ describe('DownloadForm', () => {
     expect(screen.getByLabelText('CSV')).toBeChecked()
 
     // Hidden inputs
-    expect(screen.getByTestId('download-form-plots')).toHaveValue(
-      JSON.stringify({
-        theme: 'infectious_disease',
-        sub_theme: 'respiratory',
-        topic: 'COVID-19',
-        metric: 'new_cases_daily',
-        stratum: '',
-        geography_type: '',
-        geography: '',
-        date_from: null,
-        date_to: null,
-        age: '',
-        sex: '',
-      })
-    )
+    expect(screen.getByTestId('download-form-page-id')).toHaveValue('1')
+    expect(screen.getByTestId('download-form-chart-ids')).toHaveValue('123')
 
     // CTA
     expect(screen.getByRole('button', { name: 'Download' })).toHaveAttribute('type', 'submit')
@@ -118,21 +106,9 @@ describe('DownloadForm', () => {
     expect(screen.getByLabelText('CSV')).toBeChecked()
 
     // Hidden inputs
-    expect(screen.getByTestId('download-form-plots')).toHaveValue(
-      JSON.stringify({
-        theme: 'infectious_disease',
-        sub_theme: 'respiratory',
-        topic: 'COVID-19',
-        metric: 'new_cases_daily',
-        stratum: '',
-        geography_type: 'Nation',
-        geography: 'England',
-        date_from: null,
-        date_to: null,
-        age: '',
-        sex: '',
-      })
-    )
+    expect(screen.getByTestId('download-form-geography-type')).toHaveValue('Nation')
+    expect(screen.getByTestId('download-form-geography')).toHaveValue('England')
+    expect(screen.getByTestId('download-form-chart-ids')).toHaveValue('123')
 
     // CTA
     expect(screen.getByRole('button', { name: 'Download' })).toHaveAttribute('type', 'submit')
@@ -367,7 +343,9 @@ describe('DownloadForm (dual category)', () => {
   }
 
   const dualCategoryProps: ComponentProps<typeof DownloadForm> = {
+    pageId: 1,
     dualCategoryData: mockChartData,
+    dualCategoryChartId: 'col-1',
     tagManagerEventId: 'test-event-id',
     isPublic: true,
     authEnabled: false,
@@ -396,17 +374,11 @@ describe('DownloadForm (dual category)', () => {
     expect(screen.getByLabelText('JSON')).not.toBeChecked()
   })
 
-  test('includes serialized chart data in a hidden input', () => {
+  test('includes a hidden input referencing the dual category chart id', () => {
     render(<DownloadForm {...dualCategoryProps} />)
 
-    const hiddenInput = screen.getByTestId('download-form-dual-category-data')
-    const parsed = JSON.parse((hiddenInput as HTMLInputElement).value)
-
-    expect(parsed.chart_type).toBe('stacked_bar')
-    expect(parsed.x_axis).toBe('date')
-    expect(parsed.static_fields.topic).toBe('COVID-19')
-    expect(parsed.segments).toHaveLength(1)
-    expect(parsed.segments[0].secondary_field_value).toBe('0-4')
+    const hiddenInput = screen.getByTestId('download-form-dual-category-chart-id')
+    expect(hiddenInput).toHaveValue('col-1')
   })
 
   test('form has correct action and method attributes', () => {
@@ -467,7 +439,8 @@ describe('DownloadForm (dual category)', () => {
 
     const [, request] = jest.mocked(fetch).mock.calls[0]
     expect(new Headers(request?.headers).get('X-UHD-AUTH')).toBe('Bearer test-token')
-    expect((request?.body as FormData).get('is_public')).toBe('false')
+    expect(request?.body).toBeInstanceOf(URLSearchParams)
+    expect((request?.body as URLSearchParams).get('is_public')).toBe('false')
   })
 
   test('redirects to the error page instead of downloading a redirected HTML response', async () => {

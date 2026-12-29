@@ -41,7 +41,9 @@ jest.mock('@/app/components/ui/ukhsa/VaccinationDropdown/VaccinationDropdown', (
 
 // Test wrapper with context
 const TestWrapper = ({ children }: { children: React.ReactNode }) => (
-  <GlobalFilterProvider filters={{} as ExtractedFilters}>{children}</GlobalFilterProvider>
+  <GlobalFilterProvider filters={{} as ExtractedFilters} pageId={1}>
+    {children}
+  </GlobalFilterProvider>
 )
 
 describe('CoverControl', () => {

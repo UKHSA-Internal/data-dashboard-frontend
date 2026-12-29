@@ -19,6 +19,7 @@ export default async function LandingPage({ searchParams: { section } }: PageCom
   const processedSectionParams = processSectionParams(section)
 
   const {
+    id: landingPageId,
     title,
     body: landingBody,
     page_description: pageDescription,
@@ -74,7 +75,7 @@ export default async function LandingPage({ searchParams: { section } }: PageCom
           <ContentsLink href={`#${kebabCase(healthTopicsSectionTitle)}`}>{healthTopicsSectionTitle}</ContentsLink>
         ) : null}
       </Contents>
-      {landingBody.map((bodySection) => renderSection(processedSectionParams, bodySection, true))}
+      {landingBody.map((bodySection) => renderSection(processedSectionParams, bodySection, landingPageId, true))}
 
       {/* -------------------------------- */}
       {/* Health topics section */}
@@ -85,7 +86,9 @@ export default async function LandingPage({ searchParams: { section } }: PageCom
             {healthTopicsSectionTitle}
           </h2>
           <TopicsListFilterContainer items={filterItems} />
-          {healthTopicsBody.map((bodySection) => renderSection(processedSectionParams, bodySection, false))}
+          {healthTopicsBody.map((bodySection) =>
+            renderSection(processedSectionParams, bodySection, healthTopicsPageId, false)
+          )}
         </>
       ) : null}
       {/* -------------------------------- */}
